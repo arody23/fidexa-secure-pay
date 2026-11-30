@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, X, Smartphone, Shield, Globe, Briefcase, BadgeDollarSign, CircleHelp } from 'lucide-react';
+import Logo from '@/components/Logo';
 import SiteFooter from '@/components/layout/SiteFooter';
 import { LandingCtaSection } from '@/components/landing/sections/LandingCtaSection';
 import { LandingCoverageSection } from '@/components/landing/sections/LandingCoverageSection';
@@ -15,6 +16,7 @@ import {
 } from '@/components/landing/sections/LandingTestimonialsSection';
 import { LandingUseCasesSection } from '@/components/landing/sections/LandingUseCasesSection';
 import { LandingWhySection } from '@/components/landing/sections/LandingWhySection';
+import { Reveal } from '@/components/landing/Reveal';
 import Seo from '@/components/Seo';
 import { SITE } from '@/config/site';
 import { PLANS } from '@/lib/plans';
@@ -114,13 +116,13 @@ const FAQ = [
 function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div>
+    <div className="rounded-2xl border border-[#d7e3f0] bg-white px-4">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-[#0b3b78]"
+        className="flex w-full items-center justify-between gap-4 py-4 text-left"
       >
-        <span className="pr-2 text-base font-medium text-[#0b2f63] sm:text-lg">{q}</span>
+        <span className="pr-2 text-sm font-semibold text-[#0b2f63] sm:text-base">{q}</span>
         <ChevronDown
           className={`h-5 w-5 shrink-0 text-[#6B7280] transition duration-300 ${open ? 'rotate-180 text-[#0b3b78]' : ''}`}
         />
@@ -133,7 +135,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            <p className="max-w-2xl pb-5 text-sm leading-relaxed text-[#526d87] sm:text-base">{a}</p>
+            <p className="max-w-2xl pb-4 text-sm leading-relaxed text-[#526d87]">{a}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -195,42 +197,64 @@ const Landing = () => {
       <LandingHeroSection user={!!user} onOpenMenu={() => setMobileNav(true)} />
 
       {mobileNav && (
-        <div className="fixed inset-0 z-50 bg-[#0B1220]/95 sm:hidden">
-          <div className="flex items-center justify-between px-4 py-4">
-            <span className="text-sm font-semibold text-white">Menu</span>
-            <button type="button" className="text-white" onClick={() => setMobileNav(false)}>
-              Fermer
-            </button>
-          </div>
-          <nav className="flex flex-col gap-1 px-4">
-            {[
-              { href: '#payments', label: 'Mobile Money' },
-              { href: '#escrow', label: 'Escrow' },
-              { href: '#coverage', label: 'Couverture' },
-              { href: '#use-cases', label: 'Cas d’usage' },
-              { href: '#pricing', label: 'Tarifs' },
-              { href: '#faq', label: 'FAQ' },
-            ].map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
+        <div className="fixed inset-0 z-50 sm:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-[#041628]/45"
+            aria-label="Fermer le menu"
+            onClick={() => setMobileNav(false)}
+          />
+          <div className="absolute right-0 top-0 flex h-full w-[min(19rem,86vw)] flex-col bg-[#071a35] shadow-2xl">
+            <div className="flex items-center justify-between px-4 py-4">
+              <Logo size="sm" variant="white" />
+              <button
+                type="button"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white"
+                aria-label="Fermer"
                 onClick={() => setMobileNav(false)}
-                className="rounded-lg px-3 py-3 text-white hover:bg-white/10"
               >
-                {l.label}
-              </a>
-            ))}
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <nav className="flex flex-1 flex-col gap-1 px-3">
+              {[
+                { href: '#payments', label: 'Mobile Money', icon: Smartphone },
+                { href: '#escrow', label: 'Escrow', icon: Shield },
+                { href: '#coverage', label: 'Couverture', icon: Globe },
+                { href: '#use-cases', label: 'Cas d’usage', icon: Briefcase },
+                { href: '#pricing', label: 'Tarifs', icon: BadgeDollarSign },
+                { href: '#faq', label: 'FAQ', icon: CircleHelp },
+              ].map((l) => (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setMobileNav(false)}
+                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/90 hover:bg-white/10"
+                >
+                  <l.icon className="h-4 w-4 text-[#6ce0a0]" />
+                  {l.label}
+                </a>
+              ))}
+            </nav>
             {!user && (
-              <>
-                <Link to="/auth/signin" className="px-3 py-3 text-white/70" onClick={() => setMobileNav(false)}>
+              <div className="space-y-2 border-t border-white/10 p-4">
+                <Link
+                  to="/auth/signin"
+                  className="flex h-10 items-center justify-center rounded-full border border-white/30 text-sm font-semibold text-white"
+                  onClick={() => setMobileNav(false)}
+                >
                   Connexion
                 </Link>
-                <Link to="/auth/signup" className="px-3 py-3 text-[#2BB673]" onClick={() => setMobileNav(false)}>
+                <Link
+                  to="/auth/signup"
+                  className="flex h-10 items-center justify-center rounded-full bg-[#2bb673] text-sm font-semibold text-white"
+                  onClick={() => setMobileNav(false)}
+                >
                   Commencer
                 </Link>
-              </>
+              </div>
             )}
-          </nav>
+          </div>
         </div>
       )}
 
@@ -247,22 +271,22 @@ const Landing = () => {
       />
       <LandingPricingSection />
 
-      <section id="faq" className="bg-[#F5F7FA] py-24 sm:py-32 md:py-40">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+      <section id="faq" className="bg-[#F5F7FA] py-16 sm:py-20">
+        <Reveal className="mx-auto max-w-3xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-semibold tracking-tight text-[#0b2f63] sm:text-5xl">
+            <h2 className="text-2xl font-semibold tracking-tight text-[#0b2f63] sm:text-4xl">
               Questions fréquentes
             </h2>
             <p className="mt-4 text-base text-[#526d87]">
               Tout ce qu&apos;un prestataire veut savoir avant d&apos;envoyer son premier lien.
             </p>
           </div>
-          <div className="mt-12 divide-y divide-[#d7e3f0] border-y border-[#d7e3f0]">
+          <div className="mt-8 space-y-2">
             {FAQ.map((item) => (
               <FaqItem key={item.q} q={item.q} a={item.a} />
             ))}
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <LandingCtaSection />

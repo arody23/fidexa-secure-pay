@@ -1,5 +1,6 @@
 import { Quote, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Reveal } from '@/components/landing/Reveal';
 
 export type TestimonialItem = {
   key: string;
@@ -43,7 +44,7 @@ export function LandingTestimonialsSection({ items, page, pageCount, onPageChang
       <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#2BB673]/15 blur-3xl" />
       <div className="pointer-events-none absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-white/5 blur-3xl" />
 
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+      <Reveal className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#2BB673]">Avis vérifiés</p>
           <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:mt-4 sm:text-4xl lg:text-5xl">
@@ -121,7 +122,7 @@ export function LandingTestimonialsSection({ items, page, pageCount, onPageChang
             ))}
           </div>
         )}
-      </div>
+      </Reveal>
     </section>
   );
 }

@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard,
+  House,
   Link2,
-  Receipt,
+  ArrowLeftRight,
   User,
   Menu,
   X,
   LogOut,
   Wallet,
-  MessageCircle,
-  PlayCircle,
+  ListChecks,
   Plus,
-  Crown,
-  ShieldCheck,
+  Gem,
+  Settings,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/Logo";
@@ -26,20 +26,19 @@ import { clearProviderCache } from "@/contexts/ProviderContext";
 import { isNativeApp } from "@/lib/native";
 
 const navItems = [
-  { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Tableau de bord", icon: House },
   { href: "/dashboard/create-link", label: "Créer un lien", icon: Plus },
   { href: "/dashboard/orders", label: "Tous mes liens", icon: Link2 },
-  { href: "/dashboard/active-orders", label: "Commandes actives", icon: PlayCircle },
+  { href: "/dashboard/active-orders", label: "Commandes actives", icon: ListChecks },
   { href: "/dashboard/withdrawal", label: "Retraits", icon: Wallet },
-  { href: "/dashboard/transactions", label: "Transactions", icon: Receipt },
-  { href: "/dashboard/support", label: "Support", icon: MessageCircle },
-  { href: "/dashboard/subscriptions", label: "Abonnement", icon: Crown },
-  { href: "/dashboard/security", label: "Sécurité", icon: ShieldCheck },
+  { href: "/dashboard/transactions", label: "Transactions", icon: ArrowLeftRight },
+  { href: "/dashboard/subscriptions", label: "Abonnement", icon: Gem },
+  { href: "/dashboard/settings", label: "Paramètres", icon: Settings },
   { href: "/dashboard/profile", label: "Profil", icon: User },
 ];
 
 const bottomNavItems = [
-  { href: "/dashboard", label: "Accueil", icon: LayoutDashboard, match: "exact" as const },
+  { href: "/dashboard", label: "Accueil", icon: House, match: "exact" as const },
   { href: "/dashboard/orders", label: "Liens", icon: Link2, match: "prefix" as const },
   { href: "/dashboard/create-link", label: "Créer", icon: Plus, match: "exact" as const, primary: true },
   { href: "/dashboard/withdrawal", label: "Retraits", icon: Wallet, match: "prefix" as const },
@@ -81,7 +80,7 @@ export const DashboardLayout = ({ children }: { children: React.ReactNode }) => 
   }: {
     href: string;
     label: string;
-    icon: typeof LayoutDashboard;
+    icon: LucideIcon;
     onClick?: () => void;
   }) => {
     const isActive =

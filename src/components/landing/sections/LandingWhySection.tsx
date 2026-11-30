@@ -124,12 +124,21 @@ export function LandingWhySection() {
             </Link>
           </div>
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {PROOF.map(({ icon: Icon, label, value }) => (
-              <div key={label} className="rounded-2xl bg-[#F5F7FA] px-4 py-4">
-                <Icon className="h-4 w-4 text-[#0b3b78]" strokeWidth={1.75} />
+            {PROOF.map(({ icon: Icon, label, value }, i) => (
+              <motion.div
+                key={label}
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4, delay: i * 0.06 }}
+                className="rounded-2xl bg-[#F5F7FA] px-4 py-4"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0b3b78] text-white">
+                  <Icon className="h-4 w-4" strokeWidth={1.75} />
+                </span>
                 <p className="mt-3 text-lg font-semibold text-[#0b2f63]">{value}</p>
                 <p className="mt-1 text-[11px] text-[#8a9bb0]">{label}</p>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>

@@ -5,7 +5,6 @@ import {
   Clock3,
   EyeOff,
   Fingerprint,
-  History,
   LockKeyhole,
   MonitorSmartphone,
   ShieldCheck,
@@ -63,7 +62,6 @@ export default function SecurityPrivacy() {
   const {
     settings,
     biometry,
-    events,
     updateSettings,
     enableBiometricUnlock,
     setPin,
@@ -246,25 +244,6 @@ export default function SecurityPrivacy() {
             </div>
           </div>
         </div>
-        <SettingRow
-          icon={History}
-          title="Historique de sécurité"
-          description={events.length > 0 ? `${events.length} évènement(s) récents sur cet appareil.` : 'Aucun évènement récent.'}
-        >
-          <span className="text-xs font-medium text-[#5c7188]">Local</span>
-        </SettingRow>
-        {events.length > 0 && (
-          <div className="space-y-2 border-b border-[#eef3f9] px-4 py-3">
-            {events.slice(0, 4).map((event) => (
-              <div key={event.id} className="flex items-center justify-between gap-3 text-xs">
-                <span className="font-medium text-[#0b2f63]">{event.label}</span>
-                <span className="shrink-0 text-[#8a9bb0]">
-                  {new Date(event.createdAt).toLocaleString('fr-FR')}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
         <SettingRow
           icon={BellRing}
           title="Alertes de sécurité"

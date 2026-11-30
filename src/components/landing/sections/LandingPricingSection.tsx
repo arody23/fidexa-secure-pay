@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { PlanCarousel } from '@/components/plans/PlanCarousel';
 import { PLANS } from '@/lib/plans';
+import { Reveal } from '@/components/landing/Reveal';
 
 /** Pricing — carrousel 3 plans (style Meta One) */
 export function LandingPricingSection() {
@@ -15,7 +16,7 @@ export function LandingPricingSection() {
         }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+      <Reveal className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">
             Des plans adaptés à votre volume
@@ -61,7 +62,7 @@ export function LandingPricingSection() {
             }
           />
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

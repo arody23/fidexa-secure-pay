@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/Logo';
+import { Reveal } from '@/components/landing/Reveal';
 
 /** Ref: landing-08-cta.png */
 export function LandingCtaSection() {
@@ -14,7 +15,7 @@ export function LandingCtaSection() {
         }}
       />
 
-      <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
+      <Reveal className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
         <Logo size="md" variant="white" className="mb-10 justify-center" />
         <h2 className="text-[clamp(2rem,5vw,3.5rem)] font-semibold leading-[1.08] tracking-tight">
           Sécurisez votre
@@ -31,7 +32,7 @@ export function LandingCtaSection() {
             <ArrowRight className="h-4 w-4" />
           </Link>
         </Button>
-      </div>
+      </Reveal>
     </section>
   );
 }

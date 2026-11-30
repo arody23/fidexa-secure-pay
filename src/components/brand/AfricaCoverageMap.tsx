@@ -43,11 +43,14 @@ export function AfricaCoverageMap({
   return (
     <div className={cn('w-full', className)}>
       <div className="relative mx-auto aspect-[4/3] w-full max-w-2xl overflow-hidden rounded-3xl bg-white">
-        <img
+        <motion.img
           src="/assets/brand/fidexapay-africa-coverage.png"
           alt="Carte de l'Afrique montrant les sept pays couverts par FidexaPay"
           className="h-full w-full object-contain"
           loading="lazy"
+          initial={{ scale: 1.04, opacity: 0.85 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
         />
 
         {COVERED_COUNTRIES.map((country, i) => {

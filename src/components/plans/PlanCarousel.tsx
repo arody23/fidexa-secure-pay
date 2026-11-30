@@ -29,9 +29,7 @@ function MarkBasique({ className }: PlanMarkProps) {
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
       <path
         d="M12 3.25 19.25 6.4v5.35c0 4.55-3.05 7.95-7.25 9.15-4.2-1.2-7.25-4.6-7.25-9.15V6.4L12 3.25Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
+        fill="currentColor"
       />
     </svg>
   );
@@ -40,19 +38,12 @@ function MarkBasique({ className }: PlanMarkProps) {
 /** Marque géométrique — plan Essentiel (bouclier + barre escrow). */
 function MarkEssentiel({ className }: PlanMarkProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
       <path
         d="M12 3.25 19.25 6.4v5.35c0 4.55-3.05 7.95-7.25 9.15-4.2-1.2-7.25-4.6-7.25-9.15V6.4L12 3.25Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
+        fill="currentColor"
       />
-      <path
-        d="M8.25 12h7.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
+      <path d="M8.2 12h7.6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
@@ -60,17 +51,16 @@ function MarkEssentiel({ className }: PlanMarkProps) {
 /** Marque géométrique — plan Premium (bouclier + coche). */
 function MarkPremium({ className }: PlanMarkProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
       <path
         d="M12 3.25 19.25 6.4v5.35c0 4.55-3.05 7.95-7.25 9.15-4.2-1.2-7.25-4.6-7.25-9.15V6.4L12 3.25Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
+        fill="currentColor"
       />
       <path
         d="m8.6 12.1 2.2 2.2 4.6-4.6"
-        stroke="currentColor"
-        strokeWidth="1.5"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -110,7 +100,7 @@ const PLAN_THEME: Record<
     title: 'text-slate-900',
     feature: 'text-slate-600',
     savings: 'bg-[#eef6f1] text-[#3d7a5a]',
-    iconWrap: 'bg-white shadow-sm ring-1 ring-black/5',
+    iconWrap: 'bg-[#e8f6ee] text-[#178c52]',
     darkOnCard: false,
   },
   essentiel: {
@@ -314,7 +304,7 @@ export function PlanCarousel({
                       : 'bg-emerald-50 text-emerald-700'
                 )}
               >
-                −2 mois
+                −2 mois offerts
               </span>
             </button>
           </div>
@@ -325,7 +315,7 @@ export function PlanCarousel({
         <div
           className={cn(
             'w-full select-none overflow-hidden rounded-3xl border transition-colors touch-pan-y',
-            compact ? 'px-4 py-4 sm:px-8 sm:py-7' : 'px-5 py-5 sm:px-10 sm:py-8',
+            compact ? 'px-4 py-4 sm:px-7 sm:py-6' : 'px-4 py-4 sm:px-7 sm:py-6',
             variant === 'dark' && !onDark
               ? 'border-white/15 bg-white/[0.07] backdrop-blur-md'
               : theme.card,
@@ -352,7 +342,7 @@ export function PlanCarousel({
                 >
                   <PlanMark
                     className={cn(
-                      'h-[18px] w-[18px]',
+                      'h-5 w-5',
                       variant === 'dark' && !onDark ? 'text-[#6ce0a0]' : theme.accent
                     )}
                   />

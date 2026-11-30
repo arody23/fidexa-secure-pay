@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import {
   CheckCircle,
   Clock,
@@ -251,6 +254,39 @@ const Dashboard = () => {
     };
   }, [paymentLinks, disputedLinkIds, currency]);
 
+  const volumeSeries = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+      const released = paymentLinks.filter((link) => {
+        if (link.escrow_released !== true) return false;
+        const created = new Date(link.created_at);
+        return created.getFullYear() === date.getFullYear() && created.getMonth() === date.getMonth();
+      });
+      const amount = released.reduce(
+        (sum, link) => sum + convertAmount(link.net_amount || link.amount, link.currency || currency, currency),
+        0
+      );
+      return {
+        month: date.toLocaleDateString("fr-FR", { month: "short" }),
+        montant: Math.round(amount),
+        operations: released.length,
+      };
+    });
+  }, [paymentLinks, currency]);
+
+  const volumeTotal = volumeSeries.reduce((sum, row) => sum + row.montant, 0);
+  const statusSeries = [
+    { label: "À livrer", value: stats.pending },
+    { label: "Validées", value: stats.delivered },
+    { label: "Annulées", value: stats.cancelled },
+    { label: "Litiges", value: stats.dispute },
+  ];
+  const statusMax = Math.max(1, ...statusSeries.map((row) => row.value));
+  const volumeConfig = {
+    montant: { label: "Fonds libérés", color: "#0b3b78" },
+  } satisfies ChartConfig;
+
   const sensitiveClass = settings.hideSensitiveInfo ? "sensitive-blur" : undefined;
 
   if (loading && rawLinks.length === 0) {
@@ -274,17 +310,26 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-4">
-      <div>
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      >
         <p className="text-xs font-medium uppercase tracking-wider text-[#8a9bb0]">
           {profile?.full_name ? `Bonjour` : "FidexaPay"}
         </p>
         <h1 className="text-xl font-semibold tracking-tight text-[#0b2f63] sm:text-2xl">
           {profile?.full_name?.split(" ")[0] || "Tableau de bord"}
         </h1>
-      </div>
+      </motion.div>
 
       {/* Hero finances */}
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      >
         <div className="relative overflow-hidden rounded-2xl bg-[#0b3b78] p-4 text-white sm:col-span-2 lg:col-span-1 lg:row-span-2 lg:flex lg:min-h-[11.5rem] lg:flex-col lg:justify-between lg:p-5">
           <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/5" />
           <div>
@@ -325,6 +370,55 @@ const Dashboard = () => {
             Demander <ArrowUpRight className="h-3 w-3" />
           </p>
         </Link>
+      </motion.section>
+
+      <section className="grid gap-3 lg:grid-cols-[1.4fr_.8fr]">
+        <div className="rounded-2xl border border-[#e2eaf3] bg-white p-4 shadow-[0_1px_2px_rgba(11,59,120,0.04)]">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium text-[#8a9bb0]">Fonds libérés</p>
+              <p className={`mt-1 text-lg font-semibold tabular-nums text-[#0b2f63] ${sensitiveClass ?? ""}`}>
+                {formatAmount(volumeTotal, currency)}
+              </p>
+            </div>
+            <p className="text-[11px] text-[#8a9bb0]">6 derniers mois</p>
+          </div>
+          <ChartContainer config={volumeConfig} className="mt-3 h-[180px] w-full">
+            <AreaChart data={volumeSeries} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
+              <YAxis hide />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Area
+                type="monotone"
+                dataKey="montant"
+                stroke="var(--color-montant)"
+                fill="var(--color-montant)"
+                fillOpacity={0.16}
+                strokeWidth={2}
+              />
+            </AreaChart>
+          </ChartContainer>
+        </div>
+        <div className="rounded-2xl border border-[#e2eaf3] bg-white p-4 shadow-[0_1px_2px_rgba(11,59,120,0.04)]">
+          <p className="text-xs font-medium text-[#8a9bb0]">Répartition des missions</p>
+          <ul className="mt-4 space-y-3">
+            {statusSeries.map((row) => (
+              <li key={row.label}>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-[#0b2f63]">{row.label}</span>
+                  <span className="tabular-nums text-[#5c7188]">{row.value}</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#eef3f9]">
+                  <div
+                    className="h-full rounded-full bg-[#0b3b78]"
+                    style={{ width: `${Math.round((row.value / statusMax) * 100)}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       {/* KPI row */}

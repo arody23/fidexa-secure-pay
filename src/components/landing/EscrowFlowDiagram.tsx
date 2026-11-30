@@ -74,7 +74,7 @@ export function EscrowFlowDiagram() {
         {STEPS.map((step) => {
           const Icon = step.icon;
           return (
-            <li key={step.n} className="relative flex gap-4 pb-8 last:pb-0 sm:gap-5 sm:pb-10">
+            <li key={step.n} className="relative flex gap-4 pb-5 last:pb-0 sm:gap-5 sm:pb-6">
               <div className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#2bb673] bg-white text-[#0b2f63] shadow-sm sm:h-12 sm:w-12">
                 <Icon className="h-5 w-5" strokeWidth={1.75} />
               </div>

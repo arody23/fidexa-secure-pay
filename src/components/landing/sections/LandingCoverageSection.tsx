@@ -3,6 +3,7 @@ import Logo from '@/components/Logo';
 import { AfricaCoverageMap, COVERED_COUNTRIES } from '@/components/brand/AfricaCoverageMap';
 import { networksForCountry } from '@/components/brand/MobileMoneyIcons';
 import { cn } from '@/lib/utils';
+import { Reveal } from '@/components/landing/Reveal';
 
 type Props = {
   activeCountry: number;
@@ -16,7 +17,7 @@ export function LandingCoverageSection({ activeCountry, onSelectCountry }: Props
 
   return (
     <section id="coverage" className="bg-[#F5F7FA] py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <Reveal className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-12 lg:grid-cols-2 lg:items-start lg:gap-16">
           <div>
             <Logo size="sm" className="mb-8" />
@@ -66,16 +67,16 @@ export function LandingCoverageSection({ activeCountry, onSelectCountry }: Props
                 </div>
                 <img src={country.flagSrc} alt="" className="h-8 w-11 rounded-md object-cover ring-1 ring-white/30" />
               </div>
-              <ul className="grid grid-cols-1 gap-2 bg-white p-3 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-1.5 bg-white p-2 sm:grid-cols-2">
                 {networks.map(({ id, name, Icon }) => (
                   <li
                     key={id}
-                    className="flex items-center gap-3 rounded-xl border border-[#e6eef6] bg-[#f7fafc] px-3 py-3"
+                    className="flex items-center gap-2.5 rounded-lg border border-[#e6eef6] bg-[#f7fafc] px-2.5 py-1.5"
                   >
-                    <span className="flex h-10 w-16 shrink-0 items-center justify-center">
-                      <Icon className="h-8 w-full" />
+                    <span className="flex h-7 w-12 shrink-0 items-center justify-center">
+                      <Icon className="h-6 w-full" />
                     </span>
-                    <span className="text-sm font-semibold text-[#0b2f63]">{name}</span>
+                    <span className="text-xs font-semibold text-[#0b2f63]">{name}</span>
                   </li>
                 ))}
               </ul>
@@ -83,7 +84,7 @@ export function LandingCoverageSection({ activeCountry, onSelectCountry }: Props
           </div>
           <AfricaCoverageMap theme="light" showLegend={false} activeIndex={activeCountry} />
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

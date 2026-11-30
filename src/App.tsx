@@ -21,6 +21,7 @@ import ClientPayment from "./pages/ClientPayment";
 import ClientOrder from "./pages/ClientOrder";
 import PaymentRedirect from "./pages/PaymentRedirect";
 import Profile from "./pages/Profile";
+import Settings from "./pages/Settings";
 import NewSubscriptions from "./pages/NewSubscriptions";
 import SubscribeCheckout from "./pages/SubscribeCheckout";
 import Withdrawal from "./pages/Withdrawal";
@@ -103,6 +104,7 @@ const App = () => (
               <Route path="transactions" element={<Transactions />} />
               <Route path="notifications" element={<Notifications />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="settings" element={<Settings />} />
               <Route path="kyc" element={<KYC />} />
               <Route path="kyc-setup" element={<KYCSetup />} />
               <Route path="subscriptions" element={<NewSubscriptions />} />
