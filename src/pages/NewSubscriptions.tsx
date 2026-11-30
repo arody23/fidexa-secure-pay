@@ -284,7 +284,7 @@ export default function NewSubscriptions() {
         </p>
         <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
           Votre plan FidexaPay
-        </h1>
+      </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-500">
           Actuel : <span className="font-medium text-slate-800">{currentPlan.name}</span>
           {' · '}
@@ -327,7 +327,7 @@ export default function NewSubscriptions() {
                 >
                   Plan actuel · ${amount}
                   {cycle === 'yearly' ? '/an' : '/mois'}
-                </div>
+          </div>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant="outline"
@@ -345,8 +345,8 @@ export default function NewSubscriptions() {
                   >
                     {refunding ? '…' : 'Remboursement'}
                   </Button>
-                </div>
-              </div>
+            </div>
+            </div>
             );
           }
           return (
@@ -364,7 +364,7 @@ export default function NewSubscriptions() {
               {plan.id === 'basique'
                 ? 'Revenir à Basique'
                 : `Passer à ${plan.name} · $${amount}`}
-            </Button>
+              </Button>
           );
         }}
       />

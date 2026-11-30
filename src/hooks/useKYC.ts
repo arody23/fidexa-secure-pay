@@ -112,6 +112,19 @@ export function useCamera() {
       stopCamera();
       setFacingMode(facing);
 
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Caméra indisponible sur cet appareil. Importez une photo.");
+      }
+
+      // Trigger the Android runtime permission dialog (WebView grants via CAMERA manifest).
+      if (navigator.permissions?.query) {
+        try {
+          await navigator.permissions.query({ name: 'camera' as PermissionName });
+        } catch {
+          // Some WebViews don't expose camera in Permissions API — ignore.
+        }
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: facing },
@@ -150,8 +163,9 @@ export function useCamera() {
         err instanceof Error
           ? err.message
           : "Impossible d'accéder à la caméra. Vérifiez les permissions.";
-      if (name === 'NotAllowedError') {
-        errorMsg = 'Permission caméra refusée. Autorisez-la ou importez une photo.';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        errorMsg =
+          "Pas d'autorisation caméra. Ouvrez les paramètres de l'app → Autorisations → Caméra, puis réessayez.";
       } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
         errorMsg = 'Caméra demandée introuvable. Essayez l’autre caméra ou importez une photo.';
       } else if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') {

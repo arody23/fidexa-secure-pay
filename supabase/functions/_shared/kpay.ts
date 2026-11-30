@@ -464,6 +464,14 @@ export async function markLinkPaid(
         });
         console.log('[markLinkPaid] provider notify', providerResult);
       }
+
+      await notifyUser(supabase, {
+        user_id: link.provider_id,
+        title: 'Paiement reçu',
+        message: `Paiement confirmé de ${link.amount ?? ''} ${link.currency || 'FCFA'} (${opts.reference}).`,
+        type: 'payment',
+        link: '/dashboard/orders',
+      });
     }
   } catch (err) {
     console.error('[markLinkPaid] notify dispatch error', err);

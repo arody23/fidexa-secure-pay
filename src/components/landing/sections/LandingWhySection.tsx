@@ -30,8 +30,8 @@ const REASONS = [
   },
   {
     icon: MessageCircle,
-    title: 'Un lien WhatsApp, zéro friction',
-    desc: 'Le client paie sans créer de compte. Le suivi part automatiquement.',
+    title: 'Un lien, zéro friction',
+    desc: 'Vous l’envoyez par message, SMS ou e-mail. Le client paie sans créer de compte.',
   },
 ];
 

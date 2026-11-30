@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.admin-resolve-dispute]
 verify_jwt = true
+
+[functions.send-fcm]
+verify_jwt = true

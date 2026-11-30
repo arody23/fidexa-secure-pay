@@ -40,6 +40,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signOut = async () => {
+    try {
+      const { disableNativePushToken } = await import('@/lib/nativePush');
+      await disableNativePushToken();
+    } catch {
+      /* token cleanup must not block sign-out */
+    }
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);

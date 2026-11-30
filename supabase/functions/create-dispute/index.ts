@@ -1,6 +1,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { dispatchNotificationEvent } from '../_shared/notifyDispatch.ts';
+import { notifyUser } from '../_shared/notify.ts';
 
 function errorMessage(err: unknown): string {
   if (err instanceof Error && err.message) return err.message;
@@ -168,6 +169,15 @@ Deno.serve(async (req) => {
         paymentLinkId: link.id,
         idempotencyKey: `dispute-opened:${dispute.id}:provider`,
         variables: notifyVars,
+      });
+    }
+    if (link.provider_id) {
+      await notifyUser(supabase, {
+        user_id: link.provider_id,
+        title: 'Statut de transaction',
+        message: `Un litige a été ouvert sur la commande ${link.link_id}.`,
+        type: 'dispute',
+        link: '/dashboard/orders',
       });
     }
 

@@ -8,6 +8,7 @@ import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import AuthLayout from '@/components/layout/AuthLayout';
 import { getOAuthErrorMessage } from '@/lib/authErrors';
 import { signInWithGoogle } from '@/lib/googleOAuth';
+import { GoogleMark } from '@/components/auth/GoogleMark';
 
 export default function SignIn() {
   const navigate = useNavigate();
@@ -98,14 +99,24 @@ export default function SignIn() {
           <CardTitle className="text-2xl">Connexion</CardTitle>
           <p className="text-sm text-muted-foreground">Accédez à votre espace FidexaPay</p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {error && (
+            <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {error}
+            </div>
+          )}
+          <Button type="button" variant="outline" className="h-12 w-full gap-3 text-base" disabled={loading} onClick={handleGoogleSignIn}>
+            <GoogleMark className="h-5 w-5 shrink-0" />
+            Continuer avec Google
+          </Button>
+          <div className="relative py-1">
+            <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">ou</span>
+            </div>
+          </div>
           <form onSubmit={handleSignIn} className="space-y-4">
-            {error && (
-              <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                {error}
-              </div>
-            )}
             <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             <div className="relative">
               <Input
@@ -131,15 +142,6 @@ export default function SignIn() {
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Connexion…' : 'Se connecter'}
-            </Button>
-            <div className="relative py-2">
-              <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">ou</span>
-              </div>
-            </div>
-            <Button type="button" variant="outline" className="w-full" disabled={loading} onClick={handleGoogleSignIn}>
-              Continuer avec Google
             </Button>
             <p className="text-center text-sm text-muted-foreground">
               Pas de compte ?{' '}

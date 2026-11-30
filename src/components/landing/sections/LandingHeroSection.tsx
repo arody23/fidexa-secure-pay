@@ -17,9 +17,9 @@ export function LandingHeroSection({ user, onOpenMenu }: Props) {
   return (
     <section className="relative isolate min-h-[100dvh] overflow-hidden bg-[#071a35] text-white">
       <img
-        src="/assets/landing/fidexapay-hero-clean.png"
+        src="/assets/landing/stock/hero-lagos.jpg"
         alt=""
-        className="absolute inset-0 z-0 h-full w-full object-cover object-[center_28%] sm:object-center"
+        className="absolute inset-0 z-0 h-full w-full object-cover object-[center_20%]"
       />
       <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[#061a38]/35 via-[#061a38]/25 to-[#061a38]/55 sm:bg-[#061a38]/20 sm:bg-none" />
       <div className="pointer-events-none absolute inset-0 z-[1] hidden bg-[#061a38]/20 sm:block" />
@@ -71,11 +71,6 @@ export function LandingHeroSection({ user, onOpenMenu }: Props) {
           transition={{ duration: 0.5, ease }}
           className="flex w-full max-w-5xl flex-col items-center"
         >
-          <img
-            src="/assets/logo/fidexapay-mark.png"
-            alt=""
-            className="mb-3 h-12 w-12 object-contain drop-shadow-[0_12px_30px_rgba(0,0,0,.3)] sm:mb-6 sm:h-24 sm:w-24 md:h-28 md:w-28"
-          />
           <h1 className="max-w-5xl text-[clamp(1.75rem,7.2vw,5.75rem)] font-semibold leading-[1.05] tracking-[-0.04em] sm:leading-[.98] sm:tracking-[-0.055em]">
             Payez et livrez en toute sérénité.
           </h1>
@@ -103,6 +98,17 @@ export function LandingHeroSection({ user, onOpenMenu }: Props) {
               <a href="#escrow">Découvrir le fonctionnement</a>
             </Button>
           </div>
+          <a
+            href="/downloads/FidexaPay.apk"
+            download="FidexaPay.apk"
+            className="mt-6 inline-flex transition hover:scale-[1.02] sm:mt-8"
+          >
+            <img
+              src="/assets/landing/android-download-badge.png"
+              alt="Télécharger FidexaPay pour Android"
+              className="h-[60px] w-auto drop-shadow-[0_10px_24px_rgba(0,0,0,0.28)] sm:h-[72px]"
+            />
+          </a>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm text-white/75 sm:mt-8">
             <span>Disponible dans</span>
             <div className="flex -space-x-1.5" aria-label="Pays actuellement couverts">

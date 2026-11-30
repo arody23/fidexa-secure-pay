@@ -7,7 +7,6 @@ import { LandingCtaSection } from '@/components/landing/sections/LandingCtaSecti
 import { LandingCoverageSection } from '@/components/landing/sections/LandingCoverageSection';
 import { LandingEscrowSection } from '@/components/landing/sections/LandingEscrowSection';
 import { LandingHeroSection } from '@/components/landing/sections/LandingHeroSection';
-import { LandingMobileMoneySection } from '@/components/landing/sections/LandingMobileMoneySection';
 import { LandingProductJourneySection } from '@/components/landing/sections/LandingProductJourneySection';
 import { LandingPricingSection } from '@/components/landing/sections/LandingPricingSection';
 import {
@@ -43,7 +42,7 @@ const FICTIONAL_TESTIMONIALS: TestimonialItem[] = [
     key: 'f3',
     name: 'Fatou D.',
     subtitle: 'Community manager · Cotonou',
-    text: 'J’envoie juste le lien WhatsApp. Pas besoin qu’ils s’inscrivent. En 2 minutes c’est réglé.',
+    text: 'J’envoie le lien par message. Pas besoin qu’ils s’inscrivent. En 2 minutes c’est réglé.',
     rating: 5,
     avatar: null,
   },
@@ -236,7 +235,6 @@ const Landing = () => {
       )}
 
       <LandingProductJourneySection />
-      <LandingMobileMoneySection />
       <LandingWhySection />
       <LandingEscrowSection />
       <LandingCoverageSection activeCountry={activeCountry} onSelectCountry={setActiveCountry} />

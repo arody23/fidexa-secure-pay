@@ -44,6 +44,22 @@ export const MOBILE_MONEY_NETWORKS = [
   { id: 'vodafone', name: 'Vodafone Cash', Icon: VodafoneCashIcon, countries: 'CD' },
 ] as const;
 
+/** Réseaux proposés par pays couvert (ids COVERED_COUNTRIES). */
+export const NETWORKS_BY_COUNTRY: Record<string, string[]> = {
+  sn: ['orange', 'wave'],
+  ci: ['orange', 'mtn', 'moov', 'wave'],
+  bj: ['mtn', 'moov', 'wave'],
+  cm: ['orange', 'mtn'],
+  ga: ['airtel'],
+  cg: ['mtn', 'airtel'],
+  cd: ['orange', 'airtel', 'mpesa', 'vodafone'],
+};
+
+export function networksForCountry(countryId: string) {
+  const ids = NETWORKS_BY_COUNTRY[countryId] ?? [];
+  return MOBILE_MONEY_NETWORKS.filter((network) => ids.includes(network.id));
+}
+
 export function MobileMoneyRow({
   className,
   variant = 'row',

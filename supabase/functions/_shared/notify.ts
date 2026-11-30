@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { sendFcmToUser } from './fcm.ts';
 
 /** Envoie une push Web (VAPID) via Edge Function — fire-and-forget */
 export async function dispatchWebPush(
@@ -51,5 +52,11 @@ export async function notifyUser(
       body: message,
       url: link,
     });
+  }
+
+  try {
+    await sendFcmToUser(supabase, user_id, { title, body: message, url: link });
+  } catch (err) {
+    console.warn('[notify] FCM skipped', err instanceof Error ? err.message : err);
   }
 }

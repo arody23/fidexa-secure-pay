@@ -140,10 +140,10 @@ export function Profile() {
       setUploading(true);
       setError('');
       setShowCropper(false);
-
+      
       const file = new File([croppedImageBlob], 'avatar.jpg', { type: 'image/jpeg' });
       const avatarUrl = await uploadUserAvatar(file);
-
+      
       if (avatarUrl) {
         setSuccess('Photo mise à jour.');
         setTimeout(async () => {
@@ -153,7 +153,7 @@ export function Profile() {
       } else {
         setError('Échec du téléchargement.');
       }
-
+      
       setTimeout(() => setSuccess(''), 4000);
     } catch (err: unknown) {
       console.error('Error uploading avatar:', err);
@@ -173,9 +173,9 @@ export function Profile() {
     try {
       setSaving(true);
       setError('');
-
+      
       const updatedProfile = await updateUserProfile(formData);
-
+      
       if (updatedProfile) {
         setSuccess('Enregistré.');
         await loadProfile();
@@ -183,7 +183,7 @@ export function Profile() {
       } else {
         setError('Échec de la mise à jour.');
       }
-
+      
       setTimeout(() => setSuccess(''), 4000);
     } catch (err: unknown) {
       console.error('Error saving profile:', err);
@@ -222,28 +222,28 @@ export function Profile() {
         <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-4">
           <Label htmlFor="avatar-upload" className="group relative shrink-0 cursor-pointer">
             <Avatar className="h-16 w-16 ring-2 ring-[#dbe6f2] transition-opacity group-hover:opacity-90 sm:h-20 sm:w-20">
-              <AvatarImage
-                src={profile?.avatar_url || ''}
+                <AvatarImage
+                  src={profile?.avatar_url || ''}
                 alt=""
-                onError={(e) => {
-                  e.currentTarget.src = '';
-                }}
-              />
+                  onError={(e) => {
+                    e.currentTarget.src = '';
+                  }}
+                />
               <AvatarFallback className="bg-[#0b3b78] text-xl font-bold text-white">
-                {profile?.full_name?.[0]?.toUpperCase() || profile?.email?.[0]?.toUpperCase() || '?'}
-              </AvatarFallback>
-            </Avatar>
+                  {profile?.full_name?.[0]?.toUpperCase() || profile?.email?.[0]?.toUpperCase() || '?'}
+                </AvatarFallback>
+              </Avatar>
             <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 transition-colors group-hover:bg-black/40">
               <Camera className="h-5 w-5 text-white opacity-0 transition-opacity group-hover:opacity-100" />
-            </div>
-          </Label>
+              </div>
+            </Label>
           <div className="min-w-0 w-full flex-1 space-y-1.5 text-center sm:text-left">
             <div className="flex items-center justify-center gap-1.5 sm:justify-start">
               <p className="truncate text-base font-semibold leading-none text-[#0b2f63]">
                 {profile?.full_name || 'Profil'}
               </p>
               {profile?.kyc_status === 'verified' && <VerifiedBadge size="md" />}
-            </div>
+          </div>
             <p className="truncate text-xs leading-none text-[#8a9bb0]">{profile?.email}</p>
             <Label htmlFor="avatar-upload" className="inline-block cursor-pointer">
               <Button
@@ -274,69 +274,69 @@ export function Profile() {
       <section className="space-y-3.5 rounded-2xl border border-[#e2eaf3] bg-white p-4 shadow-[0_1px_2px_rgba(11,59,120,0.04)]">
         <div className="min-w-0 space-y-1">
           <Label htmlFor="email" className="text-xs text-[#5c7188]">
-            Email
-          </Label>
+              Email
+            </Label>
           <Input id="email" value={profile?.email || ''} disabled className="h-11 bg-[#f6f9fd]" />
-        </div>
+          </div>
 
         <div className="min-w-0 space-y-1">
           <Label htmlFor="full_name" className="text-xs text-[#5c7188]">
             Nom complet
-          </Label>
-          <Input
-            id="full_name"
-            name="full_name"
-            value={formData.full_name}
-            onChange={handleInputChange}
+            </Label>
+            <Input
+              id="full_name"
+              name="full_name"
+              value={formData.full_name}
+              onChange={handleInputChange}
             placeholder="Nom complet"
-          />
-        </div>
+            />
+          </div>
 
         <div className="min-w-0 space-y-1">
           <Label htmlFor="phone_number" className="text-xs text-[#5c7188]">
             Téléphone
-          </Label>
-          <Input
-            id="phone_number"
-            name="phone_number"
-            type="tel"
-            value={formData.phone_number}
-            onChange={handleInputChange}
+            </Label>
+            <Input
+              id="phone_number"
+              name="phone_number"
+              type="tel"
+              value={formData.phone_number}
+              onChange={handleInputChange}
             placeholder="+243 …"
-          />
-        </div>
+            />
+          </div>
 
         <div className="min-w-0 space-y-1">
           <Label htmlFor="country" className="text-xs text-[#5c7188]">
-            Pays
-          </Label>
-          <Select value={formData.country} onValueChange={handleCountryChange}>
+              Pays
+            </Label>
+            <Select value={formData.country} onValueChange={handleCountryChange}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Pays" />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(COUNTRIES_DATA).map(([code, country]) => (
-                <SelectItem key={code} value={code}>
-                  {country.flag} {country.nameFR}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(COUNTRIES_DATA).map(([code, country]) => (
+                  <SelectItem key={code} value={code}>
+                    {country.flag} {country.nameFR}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
         <div className="min-w-0 space-y-1">
           <Label htmlFor="currency" className="text-xs text-[#5c7188]">
             Devise
-          </Label>
-          <Select value={formData.currency} onValueChange={handleCurrencyChange}>
+            </Label>
+            <Select value={formData.currency} onValueChange={handleCurrencyChange}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Devise" />
-            </SelectTrigger>
-            <SelectContent>
-              {formData.country === 'CD' && (
+              </SelectTrigger>
+              <SelectContent>
+                {formData.country === 'CD' && (
                 <SelectItem value="CDF">CDF</SelectItem>
-              )}
-              {(formData.country === 'CG' || formData.country === 'CM' || formData.country === 'GA') && (
+                )}
+                {(formData.country === 'CG' || formData.country === 'CM' || formData.country === 'GA') && (
                 <SelectItem value="XAF">XAF</SelectItem>
               )}
               {(formData.country === 'CI' ||
@@ -350,50 +350,50 @@ export function Profile() {
                   <SelectItem value="XAF">XAF</SelectItem>
                   <SelectItem value="XOF">XOF</SelectItem>
                   <SelectItem value="FCFA">FCFA</SelectItem>
-                </>
-              )}
+                  </>
+                )}
               <SelectItem value="USD">USD</SelectItem>
               <SelectItem value="EUR">EUR</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+              </SelectContent>
+            </Select>
+          </div>
 
         <div className="min-w-0 space-y-1">
           <Label htmlFor="bio" className="text-xs text-[#5c7188]">
             Bio
-          </Label>
-          <textarea
-            id="bio"
-            name="bio"
-            value={formData.bio}
-            onChange={handleInputChange}
+            </Label>
+            <textarea
+              id="bio"
+              name="bio"
+              value={formData.bio}
+              onChange={handleInputChange}
             placeholder="Courte description"
             className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm"
             rows={2}
           />
-        </div>
+          </div>
 
         <div className="min-w-0 space-y-1">
           <Label htmlFor="skills" className="text-xs text-[#5c7188]">
-            Compétences
-          </Label>
-          <Input
-            id="skills"
-            name="skills"
-            value={formData.skills}
-            onChange={handleInputChange}
+              Compétences
+            </Label>
+            <Input
+              id="skills"
+              name="skills"
+              value={formData.skills}
+              onChange={handleInputChange}
             placeholder="Web Design, Consulting…"
-          />
-        </div>
+            />
+          </div>
 
         <Button
           onClick={handleSave}
           disabled={saving}
           className="h-11 w-full bg-[#0b3b78] hover:bg-[#0a3266]"
         >
-          <Save className="mr-2 h-4 w-4" />
+            <Save className="mr-2 h-4 w-4" />
           {saving ? 'Enregistrement…' : 'Enregistrer'}
-        </Button>
+          </Button>
       </section>
 
       <div className="overflow-hidden rounded-2xl border border-[#e2eaf3] bg-white shadow-[0_1px_2px_rgba(11,59,120,0.04)]">
@@ -582,7 +582,7 @@ export function Profile() {
               }}
             >
               {deleting ? 'Suppression…' : 'Supprimer définitivement'}
-            </Button>
+              </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

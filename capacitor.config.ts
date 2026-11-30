@@ -11,13 +11,15 @@ const config: CapacitorConfig = {
   plugins: {
     StatusBar: {
       overlaysWebView: false,
-      style: 'DARK',
-      backgroundColor: '#FFFFFF',
+      style: 'LIGHT',
+      backgroundColor: '#0B3B78',
     },
     SplashScreen: {
-      launchAutoHide: false,
+      launchAutoHide: true,
+      launchShowDuration: 1200,
       backgroundColor: '#FFFFFF',
       androidSplashResourceName: 'splash',
+      androidScaleType: 'CENTER',
       showSpinner: false,
       splashFullScreen: false,
       splashImmersive: false,
@@ -26,6 +28,9 @@ const config: CapacitorConfig = {
       resize: 'native',
       resizeOnFullScreen: false,
       autoBackdropColor: 'dom',
+    },
+    PushNotifications: {
+      presentationOptions: ['badge', 'sound', 'alert'],
     },
   },
 };

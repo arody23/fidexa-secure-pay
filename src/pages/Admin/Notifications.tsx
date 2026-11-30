@@ -117,7 +117,7 @@ export default function AdminNotifications() {
         title: 'Notification envoyée',
         description: data.warning
           ? data.warning
-          : `${data.users ?? 0} utilisateur(s) · ${data.pushSent ?? 0} push délivré(s)`,
+          : `${data.users ?? 0} dans l’app · ${data.fcmSent ?? 0} sur Android · ${data.pushSent ?? 0} sur le web`,
       });
       setTitle('');
       setBody('');
@@ -282,7 +282,7 @@ export default function AdminNotifications() {
             Push applicatif
           </CardTitle>
           <CardDescription>
-            Les destinataires avec notifications activées recevront aussi un push système.
+            Crée la notification dans l’app et l’envoie sur Android (barre et écran de verrouillage) ainsi que sur le web.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

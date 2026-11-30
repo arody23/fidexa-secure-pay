@@ -39,14 +39,14 @@ export function LandingTestimonialsSection({ items, page, pageCount, onPageChang
   const side = visible.slice(1);
 
   return (
-    <section id="testimonials" className="relative overflow-hidden bg-[#0b2f63] py-24 sm:py-32">
+    <section id="testimonials" className="relative overflow-hidden bg-[#0b2f63] py-12 sm:py-20 lg:py-28">
       <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#2BB673]/15 blur-3xl" />
       <div className="pointer-events-none absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-white/5 blur-3xl" />
 
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#2BB673]">Avis vérifiés</p>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:mt-4 sm:text-4xl lg:text-5xl">
             Ce que disent ceux qui encaissent avec FidexaPay
           </h2>
           <p className="mt-4 text-base leading-relaxed text-white/70">
@@ -55,18 +55,18 @@ export function LandingTestimonialsSection({ items, page, pageCount, onPageChang
         </div>
 
         {featured && (
-          <div className="mt-12 grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-            <article className="relative overflow-hidden rounded-[1.75rem] bg-white p-7 sm:p-10">
+          <div className="mt-8 grid gap-4 sm:mt-12 lg:grid-cols-[1.35fr_1fr] lg:gap-5">
+            <article className="relative overflow-hidden rounded-2xl bg-white p-5 sm:rounded-[1.75rem] sm:p-10">
               <Quote className="absolute right-6 top-6 h-10 w-10 text-[#0b3b78]/10" strokeWidth={1.25} />
               <div className="flex gap-1">
                 {Array.from({ length: featured.rating }).map((_, i) => (
                   <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
                 ))}
               </div>
-              <p className="mt-6 text-xl leading-relaxed text-[#0b2f63] sm:text-2xl sm:leading-snug">
+              <p className="mt-4 text-base leading-relaxed text-[#0b2f63] sm:mt-6 sm:text-2xl sm:leading-snug">
                 &ldquo;{featured.text}&rdquo;
               </p>
-              <div className="mt-8 flex items-center gap-3">
+              <div className="mt-5 flex items-center gap-3 sm:mt-8">
                 <Avatar name={featured.name} url={featured.avatar} />
                 <div>
                   <p className="text-sm font-semibold text-[#0b2f63]">{featured.name}</p>
@@ -75,7 +75,7 @@ export function LandingTestimonialsSection({ items, page, pageCount, onPageChang
               </div>
             </article>
 
-            <div className="flex flex-col gap-4">
+            <div className="hidden flex-col gap-4 lg:flex">
               {side.map((t) => (
                 <article
                   key={t.key}

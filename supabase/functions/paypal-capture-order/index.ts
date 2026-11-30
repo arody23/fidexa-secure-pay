@@ -1,6 +1,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { corsHeaders, getPayPalAccessToken, getPayPalApiBase } from '../_shared/paypal.ts';
+import { notifyUser } from '../_shared/notify.ts';
 
 
 
@@ -300,6 +301,22 @@ async function markPaid(
 
     console.warn('order_timeline insert skipped:', timelineError.message);
 
+  }
+
+  const { data: paidLink } = await supabase
+    .from('payment_links')
+    .select('provider_id, amount, currency')
+    .eq('id', linkDbId)
+    .maybeSingle();
+
+  if (paidLink?.provider_id) {
+    await notifyUser(supabase, {
+      user_id: paidLink.provider_id,
+      title: 'Paiement reçu',
+      message: `Paiement PayPal confirmé de ${paidLink.amount ?? ''} ${paidLink.currency || ''}.`,
+      type: 'payment',
+      link: '/dashboard/orders',
+    });
   }
 
 }

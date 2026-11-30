@@ -15,7 +15,6 @@ import { useAppSecurity } from '@/contexts/AppSecurityContext';
 import { getCurrentDeviceSummary, isNativeSecurityAvailable, type CurrentDeviceSummary } from '@/lib/appSecurity';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -24,10 +23,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from '@/components/ui/input-otp';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import PinKeypad from '@/components/PinKeypad';
 
 function SettingRow({
   icon: Icon,
@@ -63,15 +65,19 @@ export default function SecurityPrivacy() {
     biometry,
     events,
     updateSettings,
+    enableBiometricUnlock,
     setPin,
     disablePin,
     lockNow,
     recordSecurityEvent,
   } = useAppSecurity();
   const [device, setDevice] = useState<CurrentDeviceSummary | null>(null);
+  const [pinOpen, setPinOpen] = useState(false);
   const [pin, setPinValue] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
+  const [pinStep, setPinStep] = useState<'enter' | 'confirm'>('enter');
   const [pinMessage, setPinMessage] = useState('');
+  const [bioBusy, setBioBusy] = useState(false);
 
   useEffect(() => {
     void getCurrentDeviceSummary().then(setDevice).catch(() => undefined);
@@ -79,18 +85,41 @@ export default function SecurityPrivacy() {
 
   const nativeBiometryAvailable = isNativeSecurityAvailable() && Boolean(biometry?.isAvailable);
 
-  async function savePin() {
-    if (pin.length !== 6 || pinConfirm.length !== 6) {
-      setPinMessage('Saisissez un code PIN de 6 chiffres.');
-      return;
-    }
-    if (pin !== pinConfirm) {
-      setPinMessage('Les deux codes PIN ne correspondent pas.');
-      return;
-    }
-    await setPin(pin);
+  function openPinDialog() {
+    setPinMessage('');
     setPinValue('');
     setPinConfirm('');
+    setPinStep('enter');
+    setPinOpen(true);
+  }
+
+  async function handlePinChange(value: string) {
+    setPinMessage('');
+    if (pinStep === 'enter') {
+      setPinValue(value);
+      if (value.length === 6) {
+        setPinStep('confirm');
+        setPinConfirm('');
+      }
+      return;
+    }
+
+    setPinConfirm(value);
+    if (value.length !== 6) return;
+
+    if (value !== pin) {
+      setPinMessage('Les deux codes PIN ne correspondent pas. Réessayez.');
+      setPinStep('enter');
+      setPinValue('');
+      setPinConfirm('');
+      return;
+    }
+
+    await setPin(value);
+    setPinValue('');
+    setPinConfirm('');
+    setPinStep('enter');
+    setPinOpen(false);
     setPinMessage('Code PIN activé.');
   }
 
@@ -120,71 +149,52 @@ export default function SecurityPrivacy() {
         >
           <Switch
             checked={settings.biometricUnlock}
-            disabled={!nativeBiometryAvailable}
+            disabled={!nativeBiometryAvailable || bioBusy}
             onCheckedChange={async (checked) => {
-              await updateSettings({ biometricUnlock: checked });
-              await recordSecurityEvent(
-                checked ? 'Déverrouillage biométrique activé' : 'Déverrouillage biométrique désactivé'
-              );
+              if (!checked) {
+                await updateSettings({ biometricUnlock: false });
+                await recordSecurityEvent('Déverrouillage biométrique désactivé');
+                return;
+              }
+              setBioBusy(true);
+              const ok = await enableBiometricUnlock();
+              if (!ok) {
+                setPinMessage('Biométrie refusée — activation annulée.');
+              }
+              setBioBusy(false);
             }}
           />
         </SettingRow>
-        <div className="border-b border-[#eef3f9] px-4 py-4">
-          <div className="flex items-start gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#0b3b78]">
-              <LockKeyhole className="h-4 w-4" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-[#0b2f63]">Code PIN 6 chiffres</p>
-                  <p className="mt-0.5 text-xs text-[#7a8fa6]">Définir, changer ou désactiver le fallback app.</p>
-                </div>
-                {settings.pinEnabled && (
-                  <Button variant="outline" size="sm" onClick={disablePin}>
-                    Désactiver
-                  </Button>
-                )}
-              </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label className="text-xs text-[#5c7188]">Nouveau PIN</Label>
-                  <InputOTP
-                    maxLength={6}
-                    value={pin}
-                    onChange={(value) => setPinValue(value.replace(/\D/g, ''))}
-                  >
-                    <InputOTPGroup>
-                      {Array.from({ length: 6 }).map((_, index) => (
-                        <InputOTPSlot key={index} index={index} className="h-10 w-9" />
-                      ))}
-                    </InputOTPGroup>
-                  </InputOTP>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-xs text-[#5c7188]">Confirmer</Label>
-                  <InputOTP
-                    maxLength={6}
-                    value={pinConfirm}
-                    onChange={(value) => setPinConfirm(value.replace(/\D/g, ''))}
-                  >
-                    <InputOTPGroup>
-                      {Array.from({ length: 6 }).map((_, index) => (
-                        <InputOTPSlot key={index} index={index} className="h-10 w-9" />
-                      ))}
-                    </InputOTPGroup>
-                  </InputOTP>
-                </div>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <Button onClick={savePin} className="bg-[#0b3b78] hover:bg-[#0a3266]">
-                  {settings.pinEnabled ? 'Changer le PIN' : 'Activer le PIN'}
-                </Button>
-                {pinMessage && <p className="text-sm text-[#5c7188]">{pinMessage}</p>}
-              </div>
-            </div>
+        <SettingRow
+          icon={LockKeyhole}
+          title="Code PIN 6 chiffres"
+          description={
+            settings.pinEnabled
+              ? 'Code de secours actif. Modifiez-le ou désactivez-le.'
+              : 'Définir un code à saisir au déverrouillage.'
+          }
+        >
+          <div className="flex items-center gap-2">
+            {settings.pinEnabled && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await disablePin();
+                  setPinMessage('Code PIN désactivé.');
+                }}
+              >
+                Désactiver
+              </Button>
+            )}
+            <Button size="sm" className="bg-[#0b3b78] hover:bg-[#0a3266]" onClick={openPinDialog}>
+              {settings.pinEnabled ? 'Modifier' : 'Définir'}
+            </Button>
           </div>
-        </div>
+        </SettingRow>
+        {pinMessage && (
+          <p className="border-b border-[#eef3f9] px-4 py-2 text-xs text-[#5c7188]">{pinMessage}</p>
+        )}
         <SettingRow
           icon={Clock3}
           title="Verrouillage automatique"
@@ -302,6 +312,26 @@ export default function SecurityPrivacy() {
           />
         </SettingRow>
       </section>
+
+      <Dialog open={pinOpen} onOpenChange={setPinOpen}>
+        <DialogContent className="max-w-sm rounded-2xl border-[#e2eaf3] sm:rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-[#0b2f63]">
+              {pinStep === 'confirm' ? 'Confirmer le code PIN' : 'Définir un code PIN'}
+            </DialogTitle>
+            <DialogDescription className="text-[#7a8fa6]">
+              {pinStep === 'confirm'
+                ? 'Saisissez une seconde fois le même code à 6 chiffres.'
+                : 'Choisissez un code à 6 chiffres pour déverrouiller FidexaPay.'}
+            </DialogDescription>
+          </DialogHeader>
+          <PinKeypad
+            value={pinStep === 'confirm' ? pinConfirm : pin}
+            onChange={(value) => void handlePinChange(value)}
+          />
+          {pinMessage && <p className="text-center text-sm text-rose-600">{pinMessage}</p>}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

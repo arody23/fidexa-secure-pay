@@ -35,6 +35,7 @@ interface AppSecurityContextType {
   biometry: CheckBiometryResult | null;
   events: SecurityEvent[];
   updateSettings: (patch: Partial<AppSecuritySettings>) => Promise<void>;
+  enableBiometricUnlock: () => Promise<boolean>;
   unlockWithBiometry: () => Promise<boolean>;
   unlockWithPin: (pin: string) => Promise<boolean>;
   setPin: (pin: string) => Promise<void>;
@@ -54,18 +55,20 @@ export function AppSecurityProvider({ children }: { children: ReactNode }) {
   const [biometry, setBiometry] = useState<CheckBiometryResult | null>(null);
   const [events, setEvents] = useState<SecurityEvent[]>([]);
   const lastBackgroundAt = useRef<number | null>(null);
-
+  const authenticatingRef = useRef(false);
+  const settingsRef = useRef(settings);
   const userId = user?.id ?? null;
 
-  const shouldLock = useCallback(
-    async (currentSettings = settings) => {
-      if (!userId) return false;
-      if (currentSettings.pinEnabled) return hasPinHash(userId);
-      if (currentSettings.biometricUnlock) return Boolean((await getBiometryInfo())?.isAvailable);
-      return false;
-    },
-    [settings, userId]
-  );
+  settingsRef.current = settings;
+
+  const shouldLock = useCallback(async (currentSettings = settingsRef.current) => {
+    if (!userId) return false;
+    if (currentSettings.pinEnabled) return hasPinHash(userId);
+    if (currentSettings.biometricUnlock) {
+      return Boolean((await getBiometryInfo())?.isAvailable);
+    }
+    return false;
+  }, [userId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,6 +96,7 @@ export function AppSecurityProvider({ children }: { children: ReactNode }) {
       setSettings(storedSettings);
       setEvents(storedEvents);
       setBiometry(biometricInfo);
+      // Lock only on session start / login — not when toggling settings while unlocked.
       setLocked(await shouldLock(storedSettings));
       setReady(true);
     }
@@ -110,32 +114,46 @@ export function AppSecurityProvider({ children }: { children: ReactNode }) {
 
     void App.addListener('appStateChange', async ({ isActive }) => {
       if (!isActive) {
+        // Biometric system UI backgrounds the app — ignore that pause.
+        if (authenticatingRef.current) return;
         lastBackgroundAt.current = Date.now();
+        return;
+      }
+
+      if (authenticatingRef.current) {
+        lastBackgroundAt.current = null;
         return;
       }
 
       const nextBiometry = await getBiometryInfo();
       setBiometry(nextBiometry);
 
-      const delay = getAutoLockDelayMs(settings.autoLockDelay);
+      const delay = getAutoLockDelayMs(settingsRef.current.autoLockDelay);
       const elapsed = lastBackgroundAt.current ? Date.now() - lastBackgroundAt.current : 0;
       if (delay !== null && elapsed >= delay && (await shouldLock())) {
         setLocked(true);
       }
+      lastBackgroundAt.current = null;
     }).then((handle) => removeListeners.push(() => void handle.remove()));
 
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
+        if (authenticatingRef.current) return;
         lastBackgroundAt.current = Date.now();
         return;
       }
-      const delay = getAutoLockDelayMs(settings.autoLockDelay);
+      if (authenticatingRef.current) {
+        lastBackgroundAt.current = null;
+        return;
+      }
+      const delay = getAutoLockDelayMs(settingsRef.current.autoLockDelay);
       const elapsed = lastBackgroundAt.current ? Date.now() - lastBackgroundAt.current : 0;
       if (delay !== null && elapsed >= delay) {
         void shouldLock().then((mustLock) => {
           if (mustLock) setLocked(true);
         });
       }
+      lastBackgroundAt.current = null;
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
 
@@ -143,7 +161,7 @@ export function AppSecurityProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       removeListeners.forEach((remove) => remove());
     };
-  }, [settings.autoLockDelay, shouldLock, userId]);
+  }, [shouldLock, userId]);
 
   const recordSecurityEvent = useCallback(
     async (label: string) => {
@@ -156,29 +174,50 @@ export function AppSecurityProvider({ children }: { children: ReactNode }) {
   const updateSettings = useCallback(
     async (patch: Partial<AppSecuritySettings>) => {
       if (!userId) return;
-      const next = { ...settings, ...patch };
+      const next = { ...settingsRef.current, ...patch };
       setSettings(next);
       await saveSecuritySettings(userId, next);
     },
-    [settings, userId]
+    [userId]
   );
 
   const unlockWithBiometry = useCallback(async () => {
+    authenticatingRef.current = true;
     try {
       await authenticateWithBiometry();
+      lastBackgroundAt.current = null;
       setLocked(false);
       await recordSecurityEvent('Déverrouillage biométrique réussi');
       return true;
     } catch {
       return false;
+    } finally {
+      authenticatingRef.current = false;
     }
   }, [recordSecurityEvent]);
+
+  const enableBiometricUnlock = useCallback(async () => {
+    authenticatingRef.current = true;
+    try {
+      await authenticateWithBiometry();
+      lastBackgroundAt.current = null;
+      await updateSettings({ biometricUnlock: true });
+      setLocked(false);
+      await recordSecurityEvent('Déverrouillage biométrique activé');
+      return true;
+    } catch {
+      return false;
+    } finally {
+      authenticatingRef.current = false;
+    }
+  }, [recordSecurityEvent, updateSettings]);
 
   const unlockWithPin = useCallback(
     async (pin: string) => {
       if (!userId) return false;
       const ok = await verifyPin(userId, pin);
       if (ok) {
+        lastBackgroundAt.current = null;
         setLocked(false);
         await recordSecurityEvent('Déverrouillage par code PIN');
       }
@@ -192,6 +231,7 @@ export function AppSecurityProvider({ children }: { children: ReactNode }) {
       if (!userId) return;
       await setPinHash(userId, pin);
       await updateSettings({ pinEnabled: true });
+      setLocked(false);
       await recordSecurityEvent('Code PIN FidexaPay mis à jour');
     },
     [recordSecurityEvent, updateSettings, userId]
@@ -201,11 +241,14 @@ export function AppSecurityProvider({ children }: { children: ReactNode }) {
     if (!userId) return;
     await removePinHash(userId);
     await updateSettings({ pinEnabled: false, biometricUnlock: false });
+    setLocked(false);
     await recordSecurityEvent('Code PIN désactivé');
   }, [recordSecurityEvent, updateSettings, userId]);
 
   const lockNow = useCallback(() => {
-    void shouldLock().then((mustLock) => setLocked(mustLock));
+    void shouldLock().then((mustLock) => {
+      if (mustLock) setLocked(true);
+    });
   }, [shouldLock]);
 
   const requireSensitiveUnlock = useCallback(async () => {
@@ -218,7 +261,7 @@ export function AppSecurityProvider({ children }: { children: ReactNode }) {
       return false;
     }
     return true;
-  }, [biometry?.isAvailable, settings, unlockWithBiometry]);
+  }, [biometry?.isAvailable, settings.biometricUnlock, settings.pinEnabled, settings.protectSensitiveActions, unlockWithBiometry]);
 
   const value = useMemo<AppSecurityContextType>(
     () => ({
@@ -228,6 +271,7 @@ export function AppSecurityProvider({ children }: { children: ReactNode }) {
       biometry,
       events,
       updateSettings,
+      enableBiometricUnlock,
       unlockWithBiometry,
       unlockWithPin,
       setPin,
@@ -243,6 +287,7 @@ export function AppSecurityProvider({ children }: { children: ReactNode }) {
       biometry,
       events,
       updateSettings,
+      enableBiometricUnlock,
       unlockWithBiometry,
       unlockWithPin,
       setPin,

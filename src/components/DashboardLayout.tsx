@@ -55,19 +55,8 @@ export const DashboardLayout = ({ children }: { children: React.ReactNode }) => 
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  // Android 13+: ask system notification permission once (no web-push UI in-app)
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const { isNativeApp } = await import('@/lib/native');
-      if (!isNativeApp() || cancelled) return;
-      const { requestNativeNotificationPermission } = await import('@/lib/nativeNotifications');
-      await requestNativeNotificationPermission();
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Do not auto-prompt notification permission on dashboard mount.
+  // User opts in from Notifications settings (avoids surprise system dialogs / crashes).
 
   useEffect(() => {
     if (!mobileMenuOpen) return;

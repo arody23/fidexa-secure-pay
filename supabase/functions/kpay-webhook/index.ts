@@ -5,6 +5,7 @@ import {
   verifyWebhookSignature,
 } from '../_shared/kpay.ts';
 import { dispatchNotificationEvent } from '../_shared/notifyDispatch.ts';
+import { notifyUser } from '../_shared/notify.ts';
 import {
   activatePaidSubscription,
   normalizePlanId,
@@ -387,6 +388,16 @@ async function handleRefundEvent(
 
   const { error: updateError } = await supabase.from('payment_links').update(update).eq('id', link.id);
   if (updateError) throw new Error(`Mise à jour remboursement échouée: ${updateError.message}`);
+
+  if (completed && link.provider_id) {
+    await notifyUser(supabase, {
+      user_id: link.provider_id,
+      title: 'Transaction mise à jour',
+      message: `Le remboursement de la commande ${link.link_id} est confirmé.`,
+      type: 'payment',
+      link: '/dashboard/orders',
+    });
+  }
 
   const requestStatus = completed ? 'completed' : failed ? 'failed' : null;
   if (requestStatus) {

@@ -1,11 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Fingerprint, LockKeyhole, ShieldCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from '@/components/ui/input-otp';
+import { useEffect, useRef, useState } from 'react';
+import { Fingerprint, LockKeyhole } from 'lucide-react';
+import PinKeypad from '@/components/PinKeypad';
 import { useAppSecurity } from '@/contexts/AppSecurityContext';
 
 export default function AppLockOverlay() {
@@ -13,28 +8,47 @@ export default function AppLockOverlay() {
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<'biometry' | 'pin'>('biometry');
+  const promptedRef = useRef(false);
+
+  const canUseBiometry = settings.biometricUnlock && biometry?.isAvailable;
+  const canUsePin = settings.pinEnabled;
 
   useEffect(() => {
     if (!locked) {
       setPin('');
       setError('');
+      setBusy(false);
+      promptedRef.current = false;
+      setMode(canUseBiometry ? 'biometry' : 'pin');
+      return;
     }
-  }, [locked]);
+    setMode(canUseBiometry ? 'biometry' : 'pin');
+  }, [locked, canUseBiometry]);
 
   useEffect(() => {
-    if (pin.length !== 6) return;
+    if (!locked || !canUseBiometry || mode !== 'biometry' || promptedRef.current || busy) return;
+    promptedRef.current = true;
+    void handleBiometricUnlock();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- prompt once per lock session
+  }, [locked, canUseBiometry, mode]);
+
+  useEffect(() => {
+    if (!locked || mode !== 'pin' || pin.length !== 6 || busy) return;
     void handlePinUnlock(pin);
-  }, [pin]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pin, locked, mode]);
 
   if (!locked) return null;
-
-  const canUseBiometry = settings.biometricUnlock && biometry?.isAvailable;
 
   async function handleBiometricUnlock() {
     setBusy(true);
     setError('');
     const ok = await unlockWithBiometry();
-    if (!ok) setError('Authentification annulée ou refusée.');
+    if (!ok) {
+      setError('Authentification annulée ou refusée.');
+      if (canUsePin) setMode('pin');
+    }
     setBusy(false);
   }
 
@@ -50,57 +64,70 @@ export default function AppLockOverlay() {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex min-h-[100dvh] items-center justify-center bg-[#071a33]/95 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] backdrop-blur-xl">
-      <div className="w-full max-w-sm rounded-[1.75rem] border border-white/10 bg-white p-5 text-center shadow-2xl">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0b3b78] text-white shadow-[0_14px_30px_rgba(11,59,120,.28)]">
-          <ShieldCheck className="h-7 w-7" strokeWidth={1.9} />
-        </div>
-        <h2 className="mt-4 text-xl font-semibold tracking-tight text-[#0b2f63]">
-          FidexaPay verrouillé
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-[#5c7188]">
+    <div className="fixed inset-0 z-[100] flex min-h-[100dvh] flex-col items-center bg-[#071a33] px-6 pt-[14vh]">
+      <div className="w-full max-w-sm text-center text-white">
+        <h2 className="text-2xl font-semibold tracking-tight">FidexaPay verrouillé</h2>
+        <p className="mt-2 text-sm leading-relaxed text-white/70">
           Confirmez votre identité pour afficher vos informations financières.
         </p>
 
-        {canUseBiometry && (
-          <Button
-            type="button"
-            onClick={handleBiometricUnlock}
-            disabled={busy}
-            className="mt-5 h-11 w-full gap-2 bg-[#0b3b78] hover:bg-[#0a3266]"
-          >
-            <Fingerprint className="h-4 w-4" />
-            Déverrouiller avec biométrie
-          </Button>
-        )}
-
-        {settings.pinEnabled && (
-          <div className="mt-5 space-y-3">
-            <div className="flex items-center justify-center gap-2 text-xs font-medium text-[#5c7188]">
-              <LockKeyhole className="h-3.5 w-3.5" />
-              Code PIN 6 chiffres
-            </div>
-            <InputOTP
-              maxLength={6}
-              value={pin}
-              onChange={(value) => setPin(value.replace(/\D/g, ''))}
+        {mode === 'biometry' && canUseBiometry && (
+          <div className="mt-8 flex flex-col items-center gap-4">
+            <button
+              type="button"
               disabled={busy}
-              containerClassName="justify-center"
+              onClick={() => {
+                promptedRef.current = false;
+                void handleBiometricUnlock();
+              }}
+              className="flex h-24 w-24 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 transition active:scale-95"
+              aria-label="Scanner l'empreinte"
             >
-              <InputOTPGroup>
-                {Array.from({ length: 6 }).map((_, index) => (
-                  <InputOTPSlot
-                    key={index}
-                    index={index}
-                    className="h-11 w-10 border-[#dbe6f2] text-base"
-                  />
-                ))}
-              </InputOTPGroup>
-            </InputOTP>
+              <Fingerprint className={`h-12 w-12 ${busy ? 'animate-pulse' : ''}`} strokeWidth={1.5} />
+            </button>
+            <p className="text-sm text-white/80">
+              {busy ? 'Scan en cours…' : 'Posez votre doigt sur le capteur'}
+            </p>
+            {canUsePin && (
+              <button
+                type="button"
+                className="mt-1 text-sm font-medium text-white/70 underline-offset-4 hover:text-white hover:underline"
+                onClick={() => {
+                  setError('');
+                  setMode('pin');
+                }}
+              >
+                Utiliser le code PIN
+              </button>
+            )}
           </div>
         )}
 
-        {error && <p className="mt-3 text-sm font-medium text-rose-600">{error}</p>}
+        {mode === 'pin' && canUsePin && (
+          <div className="mt-7 space-y-5">
+            <div className="flex items-center justify-center gap-2 text-sm text-white/75">
+              <LockKeyhole className="h-4 w-4" />
+              Entrez votre code PIN
+            </div>
+            <PinKeypad value={pin} onChange={setPin} disabled={busy} variant="dark" />
+            {canUseBiometry && (
+              <button
+                type="button"
+                className="text-sm font-medium text-white/70 underline-offset-4 hover:text-white hover:underline"
+                onClick={() => {
+                  setError('');
+                  setPin('');
+                  setMode('biometry');
+                  promptedRef.current = false;
+                }}
+              >
+                Utiliser la biométrie
+              </button>
+            )}
+          </div>
+        )}
+
+        {error && <p className="mt-5 text-sm font-medium text-rose-300">{error}</p>}
       </div>
     </div>
   );

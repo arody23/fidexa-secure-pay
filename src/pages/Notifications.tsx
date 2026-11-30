@@ -7,11 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { isPushSupported, isPushEnabled, subscribeToPush } from '@/lib/webPush';
 import { useToast } from '@/hooks/use-toast';
 import { isNativeApp } from '@/lib/native';
-import {
-  checkNativeNotificationPermission,
-  requestNativeNotificationPermission,
-  type NativeNotificationPermission,
-} from '@/lib/nativeNotifications';
+import { checkNativeNotificationPermission, type NativeNotificationPermission } from '@/lib/nativePush';
 
 interface Notification {
   id: string;
@@ -53,15 +49,21 @@ export default function Notifications() {
     if (nativeApp) {
       setPushLoading(true);
       try {
-        const permission = await requestNativeNotificationPermission();
-        setNativePermission(permission);
+        const { enableNativePush } = await import('@/lib/nativePush');
+        const ok = await enableNativePush();
+        setNativePermission(ok ? 'granted' : 'denied');
         toast({
-          title: permission === 'granted' ? 'Notifications autorisées' : 'Autorisation non accordée',
-          description:
-            permission === 'granted'
-              ? 'Android peut afficher les notifications FidexaPay sur cet appareil.'
-              : 'Autorisez les notifications dans les paramètres Android de l’application.',
-          variant: permission === 'granted' ? 'default' : 'destructive',
+          title: ok ? 'Notifications autorisées' : 'Autorisation non accordée',
+          description: ok
+            ? 'Cet appareil est enregistré pour les alertes Firebase. Un envoi de test se fait depuis le serveur.'
+            : 'Autorisez les notifications dans les paramètres Android de l’application.',
+          variant: ok ? 'default' : 'destructive',
+        });
+      } catch (err) {
+        toast({
+          title: 'Erreur',
+          description: err instanceof Error ? err.message : 'Activation impossible',
+          variant: 'destructive',
         });
       } finally {
         setPushLoading(false);

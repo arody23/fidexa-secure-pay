@@ -4,4 +4,5 @@
     <string name="title_activity_main">FidexaPay</string>
     <string name="package_name">com.fidexapay.app</string>
     <string name="custom_url_scheme">com.fidexapay.app</string>
+    <string name="default_notification_channel_id">fidexa_alerts</string>
 </resources>

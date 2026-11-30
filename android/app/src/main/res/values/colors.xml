@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="colorPrimary">#0B3B78</color>
-    <color name="colorPrimaryDark">#FFFFFF</color>
+    <color name="colorPrimaryDark">#0B3B78</color>
     <color name="colorAccent">#178C52</color>
     <color name="splash_background">#FFFFFF</color>
-    <color name="navigation_bar">#FFFFFF</color>
+    <color name="system_bar">#0B3B78</color>
+    <color name="navigation_bar">#0B3B78</color>
 </resources>

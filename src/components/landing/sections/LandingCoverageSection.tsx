@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import Logo from '@/components/Logo';
 import { AfricaCoverageMap, COVERED_COUNTRIES } from '@/components/brand/AfricaCoverageMap';
+import { networksForCountry } from '@/components/brand/MobileMoneyIcons';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -8,8 +9,11 @@ type Props = {
   onSelectCountry: (index: number) => void;
 };
 
-/** Ref: landing-04-coverage.png */
+/** Ref: landing-04-coverage.png — pays + réseaux Mobile Money du pays choisi */
 export function LandingCoverageSection({ activeCountry, onSelectCountry }: Props) {
+  const country = COVERED_COUNTRIES[activeCountry] ?? COVERED_COUNTRIES[0];
+  const networks = networksForCountry(country.id);
+
   return (
     <section id="coverage" className="bg-[#F5F7FA] py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -52,6 +56,30 @@ export function LandingCoverageSection({ activeCountry, onSelectCountry }: Props
               <span className="h-2 w-2 rounded-full bg-[#2BB673]" aria-hidden />
               Couverture FidexaPay
             </p>
+            <div id="payments" className="mt-8 scroll-mt-24 overflow-hidden rounded-2xl bg-[#0b2f63] shadow-[0_18px_40px_rgba(11,47,99,.16)]">
+              <div className="flex items-center justify-between gap-3 px-5 py-4">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#7ddea8]">
+                    Mobile Money
+                  </p>
+                  <p className="mt-1 text-lg font-semibold text-white">{country.name}</p>
+                </div>
+                <img src={country.flagSrc} alt="" className="h-8 w-11 rounded-md object-cover ring-1 ring-white/30" />
+              </div>
+              <ul className="grid grid-cols-1 gap-2 bg-white p-3 sm:grid-cols-2">
+                {networks.map(({ id, name, Icon }) => (
+                  <li
+                    key={id}
+                    className="flex items-center gap-3 rounded-xl border border-[#e6eef6] bg-[#f7fafc] px-3 py-3"
+                  >
+                    <span className="flex h-10 w-16 shrink-0 items-center justify-center">
+                      <Icon className="h-8 w-full" />
+                    </span>
+                    <span className="text-sm font-semibold text-[#0b2f63]">{name}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
           <AfricaCoverageMap theme="light" showLegend={false} activeIndex={activeCountry} />
         </div>

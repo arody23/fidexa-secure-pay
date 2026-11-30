@@ -1,5 +1,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { dispatchNotificationEvent } from './notifyDispatch.ts';
+import { notifyUser } from './notify.ts';
 
 export type PlanId = 'basique' | 'essentiel' | 'premium';
 export type BillingCycle = 'monthly' | 'yearly';
@@ -133,6 +134,14 @@ export async function activatePaidSubscription(
     });
   }
 
+  await notifyUser(supabase, {
+    user_id: opts.userId,
+    title: 'Abonnement activé',
+    message: `Votre formule ${opts.plan} est active jusqu’au ${new Date(periodEnd).toLocaleDateString('fr-FR')}.`,
+    type: 'system',
+    link: '/dashboard/subscriptions',
+  });
+
   return { periodEnd, rate };
 }
 
@@ -163,4 +172,12 @@ export async function notifySubscriptionExpired(
       variables: { plan_name: plan },
     });
   }
+
+  await notifyUser(supabase, {
+    user_id: userId,
+    title: 'Abonnement expiré',
+    message: `Votre formule ${plan} a expiré. Vous êtes repassé sur l’offre Basique.`,
+    type: 'system',
+    link: '/dashboard/subscriptions',
+  });
 }

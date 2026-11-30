@@ -1,5 +1,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
+import { sendFcmToUser } from '../_shared/fcm.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -93,14 +94,19 @@ Deno.serve(async (req) => {
     let sentTotal = 0;
     let notifiedUsers = 0;
     let pushUsers = 0;
+    let fcmSent = 0;
+    let fcmUsers = 0;
+    let fcmErrors = 0;
+    const message = (body || title).trim();
+    const link = url || '/dashboard/notifications';
 
     for (const uid of targetIds) {
       const { error: insertErr } = await admin.from('notifications').insert({
         user_id: uid,
         type: 'system',
         title: title.trim(),
-        message: (body || title).trim(),
-        link: url || '/dashboard/notifications',
+        message,
+        link,
         read: false,
       });
 
@@ -110,29 +116,49 @@ Deno.serve(async (req) => {
       }
       notifiedUsers += 1;
 
-      if (!pushUserIds.has(uid)) continue;
+      if (pushUserIds.has(uid)) {
+        const pushRes = await fetch(`${supabaseUrl}/functions/v1/send-web-push`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${serviceKey}`,
+            apikey: serviceKey,
+          },
+          body: JSON.stringify({
+            user_id: uid,
+            title: title.trim(),
+            body: message,
+            url: link,
+          }),
+        });
 
-      const pushRes = await fetch(`${supabaseUrl}/functions/v1/send-web-push`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${serviceKey}`,
-          apikey: serviceKey,
-        },
-        body: JSON.stringify({
-          user_id: uid,
+        if (pushRes.ok) {
+          const result = await pushRes.json();
+          sentTotal += Number(result.sent || 0);
+          if (Number(result.sent || 0) > 0) pushUsers += 1;
+        }
+      }
+
+      try {
+        const fcm = await sendFcmToUser(admin, uid, {
           title: title.trim(),
-          body: (body || title).trim(),
-          url: url || '/dashboard/notifications',
-        }),
-      });
-
-      if (pushRes.ok) {
-        const result = await pushRes.json();
-        sentTotal += Number(result.sent || 0);
-        if (Number(result.sent || 0) > 0) pushUsers += 1;
+          body: message,
+          url: link,
+        });
+        fcmSent += fcm.sent;
+        if (fcm.sent > 0) fcmUsers += 1;
+      } catch (err) {
+        fcmErrors += 1;
+        console.error('[admin-broadcast] fcm failed', uid, err instanceof Error ? err.message : err);
       }
     }
+
+    const warning =
+      fcmErrors > 0 && fcmSent === 0
+        ? `${notifiedUsers} dans l’app. L’envoi vers Android a échoué.`
+        : fcmSent === 0
+          ? `${notifiedUsers} dans l’app seulement. Aucun téléphone n’a encore enregistré son jeton : ouvre FidexaPay, connecte-toi et accepte les notifications.`
+          : `${notifiedUsers} dans l’app · ${fcmSent} sur Android (barre et écran de verrouillage) · ${sentTotal} sur le web`;
 
     return new Response(
       JSON.stringify({
@@ -141,10 +167,10 @@ Deno.serve(async (req) => {
         pushSent: sentTotal,
         pushUsers,
         pushSubscribers: pushUserIds.size,
-        warning:
-          pushUserIds.size === 0
-            ? 'Aucun abonnement push enregistré. Les notifications in-app ont bien été créées — les utilisateurs doivent autoriser les notifications dans l’app.'
-            : undefined,
+        fcmSent,
+        fcmUsers,
+        fcmErrors,
+        warning,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
