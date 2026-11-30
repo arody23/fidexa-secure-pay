@@ -1,36 +1,6 @@
-import { ArrowRight, Link2, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
-function PhoneMockup({
-  src,
-  alt,
-  className = '',
-}: {
-  src: string;
-  alt: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`relative mx-auto w-[min(280px,78vw)] rounded-[2.1rem] border-[7px] border-[#102946] bg-[#102946] p-[3px] shadow-[0_28px_70px_rgba(11,47,99,.22)] sm:w-[300px] sm:rounded-[2.35rem] sm:border-[8px] ${className}`}
-    >
-      <div
-        className="pointer-events-none absolute left-1/2 top-[10px] z-20 h-[18px] w-[72px] -translate-x-1/2 rounded-full bg-[#102946]/90"
-        aria-hidden
-      />
-      <div className="overflow-hidden rounded-[1.65rem] bg-[#f6f9fd] sm:rounded-[1.85rem]">
-        <img
-          src={src}
-          alt={alt}
-          className="block h-auto w-full"
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
-    </div>
-  );
-}
-
-/** Remplace les faux screenshots client — parcours textuel clair */
+/** Parcours textuel — sans captures générées */
 const CLIENT_FLOW = [
   {
     title: 'Ouvre votre lien',
@@ -48,11 +18,10 @@ const CLIENT_FLOW = [
 
 export function LandingProductJourneySection() {
   return (
-    <section id="product-journey" className="overflow-x-clip bg-[#eef5ff] py-16 sm:py-24 lg:py-32">
+    <section id="product-journey" className="overflow-x-clip bg-[#F5F7FA] py-16 sm:py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#178c52]">Encaissez sans stress</p>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#0b2f63] sm:text-5xl">
+          <h2 className="text-3xl font-semibold tracking-tight text-[#0b2f63] sm:text-5xl">
             FidexaPay protège chaque mission, du devis au paiement.
           </h2>
           <p className="mt-5 text-base leading-relaxed text-[#526d87] sm:text-lg">
@@ -61,67 +30,26 @@ export function LandingProductJourneySection() {
           </p>
         </div>
 
-        <div className="mt-12 sm:mt-16">
-          <div className="mb-8 text-center sm:mb-10">
-            <p className="text-sm font-semibold text-[#0b2f63]">Votre activité, sous contrôle</p>
-            <p className="mt-1 text-xs text-[#6b7f93]">Soldes, commandes et retraits au même endroit</p>
-          </div>
-          <div className="flex flex-col items-center justify-center gap-10 lg:flex-row lg:items-end lg:gap-14">
-            <div className="flex flex-col items-center">
-              <PhoneMockup
-                src="/assets/landing/journey/provider-dashboard.png"
-                alt="Tableau de bord FidexaPay sur mobile"
-              />
-              <p className="mt-4 text-center text-xs font-medium text-[#5c7188]">Tableau de bord</p>
-            </div>
-            <div className="flex flex-col items-center lg:-translate-y-6">
-              <PhoneMockup
-                src="/assets/landing/journey/provider-withdraw.png"
-                alt="Retraits FidexaPay sur mobile"
-              />
-              <p className="mt-4 text-center text-xs font-medium text-[#5c7188]">Retraits Mobile Money</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-16 sm:mt-20">
-          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
-            <div className="order-2 flex justify-center lg:order-1">
-              <PhoneMockup
-                src="/assets/landing/journey/provider-create-link.png"
-                alt="Création d'un lien de paiement FidexaPay"
-              />
-            </div>
-            <div className="order-1 lg:order-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#178c52]">Création de lien</p>
-              <h3 className="mt-3 text-2xl font-semibold tracking-tight text-[#0b2f63] sm:text-3xl">
-                Un lien. Une mission sécurisée.
-              </h3>
-              <p className="mt-4 text-sm leading-relaxed text-[#617a93] sm:text-base">
-                Montant, délai et infos client — prêts en moins d&apos;une minute. Vous envoyez le lien
-                sur WhatsApp, le reste se fait tout seul.
-              </p>
-              <ul className="mt-6 space-y-3 text-sm text-[#3d566f]">
-                <li className="flex items-start gap-2.5">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#178c52]" />
-                  Fonds bloqués en escrow dès le paiement
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-[#178c52]" />
-                  Partage instantané par message ou QR
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[#178c52]" />
-                  Pensé pour Mobile Money africain
-                </li>
-              </ul>
-            </div>
-          </div>
+        <div className="mt-10 flex gap-4 overflow-x-auto pb-2 sm:mt-14 sm:justify-center sm:gap-6">
+          {[
+            { src: '/assets/landing/mockups/dashboard.png', alt: 'Tableau de bord FidexaPay' },
+            { src: '/assets/landing/mockups/create-link.png', alt: 'Création d’un lien de paiement' },
+            { src: '/assets/landing/mockups/withdrawals.png', alt: 'Retraits Mobile Money' },
+            { src: '/assets/landing/mockups/profile.png', alt: 'Profil prestataire' },
+          ].map((shot) => (
+            <img
+              key={shot.src}
+              src={shot.src}
+              alt={shot.alt}
+              className="h-[420px] w-auto shrink-0 sm:h-[520px]"
+              loading="lazy"
+            />
+          ))}
         </div>
 
         {/* Client sans compte — seulement un lien */}
         <div className="mt-16 overflow-hidden rounded-3xl border border-[#d5e4f4] bg-white sm:mt-20">
-          <div className="grid lg:grid-cols-2">
+          <div className="mx-auto max-w-3xl">
             <div className="flex flex-col justify-center px-6 py-10 sm:px-10 sm:py-14">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#178c52]">
                 Côté client
@@ -146,20 +74,6 @@ export function LandingProductJourneySection() {
                     Un lien. Un paiement. Un suivi.
                   </p>
                 </div>
-              </div>
-            </div>
-            <div className="relative flex items-center justify-center bg-gradient-to-br from-[#0b3b78] to-[#0b2f63] px-6 py-12 sm:px-10">
-              <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #fff 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
-              <div className="relative max-w-sm text-center text-white">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
-                  <Link2 className="h-7 w-7" />
-                </div>
-                <p className="mt-5 text-xl font-semibold leading-snug sm:text-2xl">
-                  fidexapay.com/pay/…
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-white/70">
-                  Un seul URL à envoyer. Le client paie et suit — sans jamais ouvrir un compte FidexaPay.
-                </p>
               </div>
             </div>
           </div>
