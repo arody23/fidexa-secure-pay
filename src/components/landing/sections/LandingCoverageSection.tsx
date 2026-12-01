@@ -73,8 +73,8 @@ export function LandingCoverageSection({ activeCountry, onSelectCountry }: Props
                     key={id}
                     className="flex items-center gap-2.5 rounded-lg border border-[#e6eef6] bg-[#f7fafc] px-2.5 py-1.5"
                   >
-                    <span className="flex h-7 w-12 shrink-0 items-center justify-center">
-                      <Icon className="h-6 w-full" />
+                    <span className="flex h-7 w-14 shrink-0 items-center justify-center">
+                      <Icon className="h-5 w-auto max-w-full" />
                     </span>
                     <span className="text-xs font-semibold text-[#0b2f63]">{name}</span>
                   </li>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,12 +11,13 @@ import { GoogleMark } from '@/components/auth/GoogleMark';
 
 export default function SignIn() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState(() => searchParams.get('ouvrir') === '1');
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -97,7 +98,7 @@ export default function SignIn() {
       <img
         src="/assets/landing/stock/hero-lagos.jpg"
         alt=""
-        className="absolute inset-0 h-full w-full scale-110 object-cover object-[center_20%] blur-[3px]"
+        className="absolute inset-0 h-full w-full scale-105 object-cover object-[center_20%] blur-[1px]"
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[#061a38]/55 via-[#061a38]/50 to-[#061a38]/80" />
       <div className="relative z-10 flex min-h-[100dvh] flex-col justify-between px-6 pb-[max(2rem,var(--safe-bottom))] pt-[max(2.5rem,var(--safe-top))]">

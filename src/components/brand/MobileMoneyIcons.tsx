@@ -27,7 +27,7 @@ export function MoovMoneyIcon({ className, title = 'Moov Money' }: IconProps) {
 }
 
 export function WaveIcon({ className, title = 'Wave' }: IconProps) {
-  return <NetworkLogo src="/assets/mobile-money/wave.svg" className={className} title={title} />;
+  return <NetworkLogo src="/assets/mobile-money/wave-logo.png" className={className} title={title} />;
 }
 
 export function VodafoneCashIcon({ className, title = 'Vodafone Cash' }: IconProps) {

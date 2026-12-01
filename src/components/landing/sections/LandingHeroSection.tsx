@@ -15,11 +15,11 @@ type Props = {
 /** Ref: landing-01-hero.png */
 export function LandingHeroSection({ user, onOpenMenu }: Props) {
   return (
-    <section className="relative isolate min-h-[100dvh] overflow-hidden bg-[#071a35] text-white">
+    <section className="relative isolate overflow-hidden bg-[#071a35] text-white">
       <img
         src="/assets/landing/stock/hero-lagos.jpg"
         alt=""
-        className="absolute inset-0 z-0 h-full w-full scale-110 object-cover object-[center_20%] blur-[3px]"
+        className="absolute inset-0 z-0 h-full w-full scale-105 object-cover object-[center_20%] blur-[1px]"
       />
       <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[#061a38]/55 via-[#061a38]/45 to-[#061a38]/70" />
       <div className="pointer-events-none absolute inset-0 z-[1] hidden bg-[#061a38]/20 sm:block" />
@@ -64,12 +64,12 @@ export function LandingHeroSection({ user, onOpenMenu }: Props) {
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto flex min-h-[calc(100dvh-5rem)] max-w-6xl flex-col px-4 pb-8 pt-4 text-center sm:px-6 sm:pb-10 sm:pt-6 lg:min-h-[calc(100dvh-6rem)]">
+      <div className="relative z-10 mx-auto flex max-w-6xl flex-col px-4 pb-16 pt-6 text-center sm:px-6 sm:pb-20 sm:pt-8">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease }}
-          className="flex w-full max-w-5xl flex-1 flex-col items-center justify-center self-center"
+          className="flex w-full max-w-5xl flex-col items-center self-center"
         >
           <h1 className="max-w-5xl text-[clamp(2.05rem,8.6vw,5.75rem)] font-semibold leading-[1.02] tracking-[-0.04em] sm:leading-[.98] sm:tracking-[-0.055em]">
             Payez et livrez en toute sérénité.
@@ -80,7 +80,7 @@ export function LandingHeroSection({ user, onOpenMenu }: Props) {
           </p>
           <div className="mt-8 flex w-full max-w-md flex-row items-stretch gap-2 sm:mt-11 sm:max-w-none sm:justify-center sm:gap-3">
             <Button
-              className="h-11 min-w-0 flex-1 rounded-xl bg-[#2bb673] px-3 text-xs font-semibold leading-tight text-white shadow-[0_8px_20px_rgba(43,182,115,.28)] hover:bg-[#24a367] sm:h-12 sm:flex-none sm:px-6 sm:text-sm"
+              className="h-12 min-w-0 flex-1 rounded-xl bg-[#2bb673] px-4 text-sm font-semibold leading-tight text-white shadow-[0_8px_20px_rgba(43,182,115,.28)] hover:bg-[#24a367] sm:h-14 sm:flex-none sm:px-7 sm:text-base"
               asChild
             >
               <Link to="/auth/signup">
@@ -90,7 +90,7 @@ export function LandingHeroSection({ user, onOpenMenu }: Props) {
             </Button>
             <Button
               variant="outline"
-              className="h-11 min-w-0 flex-1 rounded-xl border-white/55 bg-white/10 px-3 text-xs font-semibold leading-tight text-white backdrop-blur-sm hover:bg-white hover:text-[#0b2f63] sm:h-12 sm:flex-none sm:px-6 sm:text-sm"
+              className="h-12 min-w-0 flex-1 rounded-xl border-white/55 bg-white/10 px-4 text-sm font-semibold leading-tight text-white backdrop-blur-sm hover:bg-white hover:text-[#0b2f63] sm:h-14 sm:flex-none sm:px-7 sm:text-base"
               asChild
             >
               <a href="#escrow">Voir le fonctionnement</a>

@@ -19,7 +19,7 @@ const CLIENT_FLOW = [
 
 export function LandingProductJourneySection() {
   return (
-    <section id="product-journey" className="overflow-x-clip bg-[#F5F7FA] py-16 sm:py-24 lg:py-32">
+    <section id="product-journey" className="relative z-10 -mt-10 overflow-x-clip bg-[#F5F7FA] py-14 sm:-mt-14 sm:py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="text-3xl font-semibold tracking-tight text-[#0b2f63] sm:text-5xl">

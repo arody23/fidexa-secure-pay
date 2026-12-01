@@ -239,7 +239,7 @@ const Landing = () => {
             {!user && (
               <div className="space-y-2 border-t border-white/10 p-4">
                 <Link
-                  to="/auth/signin"
+                  to="/auth/signin?ouvrir=1"
                   className="flex h-10 items-center justify-center rounded-full border border-white/30 text-sm font-semibold text-white"
                   onClick={() => setMobileNav(false)}
                 >
