@@ -62,18 +62,20 @@ async function queueCampaign(
     mediaType: string;
     buttonLabel: string | null;
     buttonUrl: string | null;
+    linkTitle: string | null;
+    previewDomain: string | null;
     targets: Target[];
   }
 ) {
-  const composed = opts.headline
-    ? `*${opts.headline}*\n\n${opts.message}`
-    : `*${opts.title}*\n\n${opts.message}`;
-  const ctaBlock =
-    opts.buttonLabel && opts.buttonUrl
-      ? `\n\n👉 *${opts.buttonLabel}*\n${opts.buttonUrl}`
-      : opts.buttonUrl
-        ? `\n\n${opts.buttonUrl}`
-        : '';
+  const lines: string[] = [];
+  if (opts.linkTitle) lines.push(opts.linkTitle);
+  if (opts.previewDomain) lines.push(opts.previewDomain);
+  if (lines.length) lines.push('');
+  lines.push(opts.headline ? `*${opts.headline}*` : `*${opts.title}*`, '', opts.message);
+  const composed = lines.join('\n');
+  const ctaBlock = opts.buttonUrl
+    ? `\n\n${opts.buttonLabel ? `${opts.buttonLabel}\n` : ''}${opts.buttonUrl}`
+    : '';
 
   let queued = 0;
   for (const row of opts.targets) {
@@ -108,22 +110,35 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get('Authorization') || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const anonKey =
+      Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
+    if (!token || token.split('.').length < 3) {
+      return new Response(
+        JSON.stringify({ error: 'Session absente. Rechargez la page et reconnectez-vous.' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
+      global: { headers: { Authorization: `Bearer ${token}` } },
     });
     const {
       data: { user },
       error: authError,
-    } = await userClient.auth.getUser();
+    } = await userClient.auth.getUser(token);
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Non autorisé' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({
+          error: authError?.message
+            ? `Session refusée : ${authError.message}`
+            : 'Session refusée. Reconnectez-vous, puis renvoyez.',
+        }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     const admin = createClient(supabaseUrl, serviceKey);
@@ -132,7 +147,11 @@ Deno.serve(async (req) => {
       .select('is_admin, role')
       .eq('id', user.id)
       .maybeSingle();
-    if (!profile?.is_admin && profile?.role !== 'admin') {
+    const isAdmin =
+      profile?.is_admin === true ||
+      profile?.role === 'admin' ||
+      user.user_metadata?.is_admin === true;
+    if (!isAdmin) {
       return new Response(JSON.stringify({ error: 'Accès admin requis' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -182,6 +201,8 @@ Deno.serve(async (req) => {
           mediaType: camp.media_type || 'none',
           buttonLabel: camp.button_label,
           buttonUrl: camp.button_url,
+          linkTitle: camp.link_title || camp.headline || camp.title,
+          previewDomain: camp.preview_domain,
           targets,
         });
 
@@ -303,6 +324,8 @@ Deno.serve(async (req) => {
       mediaType,
       buttonLabel,
       buttonUrl,
+      linkTitle,
+      previewDomain,
       targets,
     });
 

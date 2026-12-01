@@ -675,19 +675,39 @@ export class WhatsAppChannel {
     let raw;
     try {
       const mediaUrl = opts.mediaUrl ? String(opts.mediaUrl).trim() : '';
+      const buttonUrl = opts.buttonUrl ? String(opts.buttonUrl).trim() : '';
+      const buttonLabel = opts.buttonLabel ? String(opts.buttonLabel).trim() : '';
+      const caption = buttonUrl
+        ? String(body).split(buttonUrl).join('').replace(/\n{3,}/g, '\n\n').trim()
+        : String(body);
       if (mediaUrl && MessageMedia) {
         const media = await this.createMessageMedia(mediaUrl, opts.mediaType || 'image');
         raw = await this.client.sendMessage(targetId, media, {
-          caption: String(body).slice(0, 1024),
+          caption: (caption || buttonLabel || ' ').slice(0, 1024),
           waitUntilMsgSent: true,
           sendSeen: false,
           linkPreview: false,
         });
+        if (buttonUrl) {
+          const lead = buttonLabel ? `${buttonLabel}\n${buttonUrl}` : buttonUrl;
+          try {
+            await this.client.sendMessage(targetId, lead, {
+              waitUntilMsgSent: true,
+              sendSeen: false,
+              linkPreview: true,
+            });
+          } catch (previewErr) {
+            this.pushLog(
+              'warn',
+              `carte lien non envoyée: ${previewErr instanceof Error ? previewErr.message : previewErr}`
+            );
+          }
+        }
       } else {
         raw = await this.client.sendMessage(targetId, body, {
           waitUntilMsgSent: true,
           sendSeen: false,
-          linkPreview: Boolean(opts.buttonUrl),
+          linkPreview: Boolean(buttonUrl),
         });
       }
     } catch (err) {

@@ -192,24 +192,32 @@ export default function AdminMessageTemplates() {
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">Notifications</h1>
         <p className="mt-1 text-muted-foreground">
-          Push applicatif et modèles WhatsApp (textes administrables, zéro hardcode)
+          Campagne avec image et lien, push applicatif, et modèles de messages.
         </p>
       </div>
 
-      <Tabs defaultValue="templates">
+      <Tabs defaultValue="campaign">
         <TabsList>
-          <TabsTrigger value="templates" className="gap-2">
-            <MessageSquareText className="h-4 w-4" />
-            Modèles WhatsApp
+          <TabsTrigger value="campaign" className="gap-2">
+            <Bell className="h-4 w-4" />
+            Campagne
           </TabsTrigger>
           <TabsTrigger value="push" className="gap-2">
             <Bell className="h-4 w-4" />
             Push
           </TabsTrigger>
+          <TabsTrigger value="templates" className="gap-2">
+            <MessageSquareText className="h-4 w-4" />
+            Modèles
+          </TabsTrigger>
         </TabsList>
 
+        <TabsContent value="campaign" className="mt-4">
+          <AdminNotificationsPush mode="campaign" />
+        </TabsContent>
+
         <TabsContent value="push" className="mt-4">
-          <AdminNotificationsPush />
+          <AdminNotificationsPush mode="push" />
         </TabsContent>
 
         <TabsContent value="templates" className="mt-4 space-y-4">

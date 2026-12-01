@@ -7,6 +7,7 @@ import {
   Upload,
   CalendarClock,
   RefreshCw,
+  ExternalLink,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,7 +30,7 @@ type CampaignRow = {
   created_at: string;
 };
 
-export default function AdminNotifications() {
+export default function AdminNotifications({ mode = 'all' }: { mode?: 'all' | 'campaign' | 'push' }) {
   const { toast } = useToast();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -47,13 +48,44 @@ export default function AdminNotifications() {
   const [mediaUrl, setMediaUrl] = useState('');
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [buttonLabel, setButtonLabel] = useState('Découvrir');
+  const [buttonLabel, setButtonLabel] = useState('S’inscrire');
   const [buttonUrl, setButtonUrl] = useState('');
+  const [linkTitle, setLinkTitle] = useState('');
   const [previewDomain, setPreviewDomain] = useState('fidexapay.com');
   const [scheduledAt, setScheduledAt] = useState('');
   const [automation, setAutomation] = useState<'none' | 'daily' | 'weekly' | 'monthly'>('none');
   const [waSending, setWaSending] = useState(false);
+  const [sendError, setSendError] = useState('');
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
+
+  async function invokeCampaign(body: Record<string, unknown>) {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) {
+      throw new Error('Session expirée. Reconnectez-vous, puis renvoyez.');
+    }
+    const { data, error } = await supabase.functions.invoke('admin-broadcast-whatsapp', { body });
+    if (error) {
+      let detail = error.message;
+      const response = (error as { context?: Response }).context;
+      if (response && typeof response.json === 'function') {
+        try {
+          const payload = (await response.json()) as { error?: string; message?: string };
+          detail = payload.error || payload.message || detail;
+        } catch {
+          /* le message générique reste */
+        }
+      }
+      throw new Error(detail || 'Campagne impossible');
+    }
+    if (data?.error) throw new Error(String(data.error));
+    return data as {
+      scheduled?: boolean;
+      scheduledAt?: string;
+      queued?: number;
+      recipients?: number;
+      processed?: number;
+    };
+  }
 
   const loadCampaigns = async () => {
     const { data } = await supabase
@@ -68,14 +100,7 @@ export default function AdminNotifications() {
     void loadCampaigns();
   }, []);
 
-  const previewHost = useMemo(() => {
-    try {
-      if (buttonUrl.startsWith('http')) return new URL(buttonUrl).hostname;
-    } catch {
-      /* ignore */
-    }
-    return previewDomain || 'fidexapay.com';
-  }, [buttonUrl, previewDomain]);
+  const previewHost = useMemo(() => previewDomain.trim() || 'fidexapay.com', [previewDomain]);
 
   const send = async () => {
     if (!title.trim()) {
@@ -181,36 +206,22 @@ export default function AdminNotifications() {
 
     try {
       setWaSending(true);
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error('Session admin requise');
-
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-broadcast-whatsapp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-          apikey: SUPABASE_ANON_KEY ?? '',
-        },
-        body: JSON.stringify({
-          title: waTitle.trim(),
-          headline: headline.trim() || waTitle.trim(),
-          message: waMessage.trim(),
-          audience: waAudience,
-          userId: waAudience === 'one' ? waUserId.trim() : undefined,
-          mediaType: mediaType === 'none' ? 'none' : mediaType,
-          mediaUrl: mediaType === 'none' ? null : mediaUrl.trim(),
-          buttonLabel: buttonLabel.trim() || null,
-          buttonUrl: buttonUrl.trim() || null,
-          previewDomain: previewHost,
-          linkTitle: headline.trim() || waTitle.trim(),
-          scheduledAt: scheduledAt || null,
-          automation,
-        }),
+      setSendError('');
+      const data = await invokeCampaign({
+        title: waTitle.trim(),
+        headline: headline.trim() || waTitle.trim(),
+        message: waMessage.trim(),
+        audience: waAudience,
+        userId: waAudience === 'one' ? waUserId.trim() : undefined,
+        mediaType: mediaType === 'none' ? 'none' : mediaType,
+        mediaUrl: mediaType === 'none' ? null : mediaUrl.trim(),
+        buttonLabel: buttonLabel.trim() || null,
+        buttonUrl: buttonUrl.trim() || null,
+        previewDomain: previewHost,
+        linkTitle: linkTitle.trim() || headline.trim() || waTitle.trim(),
+        scheduledAt: scheduledAt || null,
+        automation,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Campagne impossible');
 
       toast({
         title: data.scheduled ? 'Campagne programmée' : 'Campagne mise en file',
@@ -228,9 +239,11 @@ export default function AdminNotifications() {
       setAutomation('none');
       await loadCampaigns();
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Échec campagne';
+      setSendError(message);
       toast({
         title: 'Erreur',
-        description: err instanceof Error ? err.message : 'Échec campagne',
+        description: message,
         variant: 'destructive',
       });
     } finally {
@@ -240,21 +253,8 @@ export default function AdminNotifications() {
 
   const dispatchDue = async () => {
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error('Session admin requise');
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-broadcast-whatsapp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-          apikey: SUPABASE_ANON_KEY ?? '',
-        },
-        body: JSON.stringify({ action: 'dispatch_due' }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Dispatch impossible');
+      setSendError('');
+      const data = await invokeCampaign({ action: 'dispatch_due' });
       toast({ title: 'Dispatch', description: `${data.processed ?? 0} campagne(s) traitée(s)` });
       await loadCampaigns();
     } catch (err) {
@@ -266,15 +266,21 @@ export default function AdminNotifications() {
     }
   };
 
+  const showPush = mode === 'all' || mode === 'push';
+  const showCampaign = mode === 'all' || mode === 'campaign';
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold sm:text-3xl">Notifications</h1>
-        <p className="mt-1 text-muted-foreground">
-          Push applicatif et campagnes WhatsApp riches (média, bouton, programmation)
-        </p>
-      </div>
+      {mode === 'all' && (
+        <div>
+          <h1 className="text-2xl font-bold sm:text-3xl">Notifications</h1>
+          <p className="mt-1 text-muted-foreground">
+            Push applicatif et campagnes WhatsApp avec image, texte et lien.
+          </p>
+        </div>
+      )}
 
+      {showPush && (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -322,7 +328,9 @@ export default function AdminNotifications() {
           </Button>
         </CardContent>
       </Card>
+      )}
 
+      {showCampaign && (
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="border-border/70 shadow-none">
           <CardHeader>
@@ -364,11 +372,19 @@ export default function AdminNotifications() {
               <Input value={waTitle} onChange={(e) => setWaTitle(e.target.value)} placeholder="Campagne mars" />
             </div>
             <div className="space-y-2">
-              <Label>Titre affiché (gras)</Label>
+              <Label>Titre de la carte</Label>
+              <Input
+                value={linkTitle}
+                onChange={(e) => setLinkTitle(e.target.value)}
+                placeholder="FidexaPay protège chaque mission"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Titre du texte (gras)</Label>
               <Input
                 value={headline}
                 onChange={(e) => setHeadline(e.target.value)}
-                placeholder="See How FidexaPay Works"
+                placeholder="Voyez comment l’escrow fonctionne"
               />
             </div>
             <div className="space-y-2">
@@ -427,10 +443,22 @@ export default function AdminNotifications() {
                 <Label>Lien bouton</Label>
                 <Input
                   value={buttonUrl}
-                  onChange={(e) => setButtonUrl(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setButtonUrl(next);
+                    try {
+                      if (next.startsWith('http')) setPreviewDomain(new URL(next).hostname);
+                    } catch {
+                      /* saisie en cours */
+                    }
+                  }}
                   placeholder="https://…"
                 />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Domaine affiché</Label>
+              <Input value={previewDomain} onChange={(e) => setPreviewDomain(e.target.value)} />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -467,17 +495,18 @@ export default function AdminNotifications() {
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button className="flex-1 gap-2" onClick={sendWhatsAppCampaign} disabled={waSending}>
                 <Send className="h-4 w-4" />
-                {waSending
-                  ? '…'
-                  : scheduledAt
-                    ? 'Programmer'
-                    : 'Envoyer maintenant'}
+                {waSending ? 'Envoi…' : scheduledAt ? 'Programmer' : 'Envoyer maintenant'}
               </Button>
               <Button type="button" variant="outline" onClick={dispatchDue}>
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Traiter dues
               </Button>
             </div>
+            {sendError && (
+              <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {sendError}
+              </p>
+            )}
           </CardContent>
         </Card>
 
@@ -496,34 +525,46 @@ export default function AdminNotifications() {
                   <img
                     src={mediaPreview || mediaUrl}
                     alt=""
-                    className="aspect-[16/10] w-full object-cover"
+                    className="aspect-[4/5] max-h-64 w-full object-cover"
                   />
                 ) : mediaType === 'video' && mediaUrl ? (
                   <div className="flex aspect-[16/10] items-center justify-center bg-black/40 text-sm text-white/70">
                     Vidéo jointe
                   </div>
                 ) : (
-                  <div className="flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-[#0b3b78] to-[#082848] px-4 text-center text-sm font-medium text-white/90">
-                    {headline || waTitle || 'Votre visuel de campagne'}
+                  <div className="flex aspect-[4/5] max-h-52 items-center justify-center bg-gradient-to-br from-[#111] to-[#2a2a2a] px-6 text-center">
+                    <p className="text-2xl font-semibold leading-tight tracking-tight">
+                      {linkTitle || headline || 'Votre visuel'}
+                    </p>
                   </div>
                 )}
+                <div className="border-t border-white/5 bg-[#1b252b] px-3 py-2.5">
+                  <p className="text-[15px] font-semibold leading-snug text-white">
+                    {linkTitle || headline || waTitle || 'Titre de la carte'}
+                  </p>
+                  <p className="mt-0.5 text-xs text-white/45">{previewHost}</p>
+                </div>
                 <div className="space-y-2 px-3 py-3">
-                  <p className="text-sm font-bold text-white">
-                    *{headline || waTitle || 'Titre du message'}*
+                  <p className="text-[15px] font-semibold text-white">
+                    {headline || 'Titre du texte'}
                   </p>
                   <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-white/80">
-                    {waMessage ||
-                      'Le corps du message apparaîtra ici. Ajoutez une description claire pour convertir.'}
+                    {waMessage || 'Le corps du message apparaîtra ici.'}
                   </p>
-                  {(buttonLabel || buttonUrl) && (
-                    <p className="whitespace-pre-wrap text-[13px] font-medium leading-relaxed text-[#53bdeb]">
-                      👉 {buttonLabel || 'Ouvrir'}
-                      {buttonUrl ? `\n${buttonUrl}` : ''}
-                    </p>
-                  )}
-                  <p className="text-right text-[10px] text-white/35">aperçu</p>
+                  <p className="text-right text-[11px] text-white/35">
+                    {new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                  </p>
                 </div>
+                {(buttonLabel || buttonUrl) && (
+                  <div className="flex items-center justify-center gap-2 border-t border-white/10 py-3 text-[15px] font-medium text-[#53bdeb]">
+                    <ExternalLink className="h-4 w-4" />
+                    {buttonLabel || 'Ouvrir'}
+                  </div>
+                )}
               </div>
+              <p className="mx-auto mt-3 max-w-[320px] text-[11px] leading-relaxed text-white/45">
+                L’image part avec le titre et le texte. Le lien part dans le message suivant pour que WhatsApp affiche la carte cliquable. Le libellé du bouton est écrit au-dessus du lien. Un bouton natif Meta demande l’API officielle, que cette connexion QR n’utilise pas.
+              </p>
             </CardContent>
           </Card>
 
@@ -557,6 +598,7 @@ export default function AdminNotifications() {
           </Card>
         </div>
       </div>
+      )}
     </div>
   );
 }

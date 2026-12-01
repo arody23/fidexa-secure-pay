@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.send-fcm]
 verify_jwt = true
+
+[functions.admin-broadcast-whatsapp]
+verify_jwt = false

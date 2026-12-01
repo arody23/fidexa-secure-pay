@@ -1,29 +1,16 @@
 import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import {
-  Users,
-  Receipt,
-  Shield,
-  AlertTriangle,
-  DollarSign,
-  TrendingUp,
-  Activity,
-  Wallet,
-  Globe2,
-  Lock,
-  Crown,
-} from 'lucide-react';
-import { getPlan, normalizePlanId } from '@/lib/plans';
+import { Globe, Lock, Crown } from 'lucide-react';
+import { getPlan } from '@/lib/plans';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
   type ChartConfig,
 } from '@/components/ui/chart';
 import {
@@ -32,9 +19,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
   XAxis,
   YAxis,
 } from 'recharts';
@@ -79,14 +63,36 @@ interface Stats {
 }
 
 const revenueChartConfig = {
-  revenue: { label: 'Revenus (USD)', color: 'hsl(var(--primary))' },
+  revenue: { label: 'Volume payé (USD)', color: '#2bb673' },
 } satisfies ChartConfig;
 
-const statusChartConfig = {
-  paid: { label: 'Payées', color: 'hsl(142 76% 36%)' },
-  pending: { label: 'En attente', color: 'hsl(45 93% 47%)' },
-  cancelled: { label: 'Annulées', color: 'hsl(0 84% 60%)' },
+const signupChartConfig = {
+  signups: { label: 'Inscriptions', color: '#0b3b78' },
 } satisfies ChartConfig;
+
+interface ProfileSnap {
+  id: string;
+  created_at: string;
+  country: string | null;
+  kyc_status: string | null;
+  plan: string | null;
+  plan_expires_at: string | null;
+  verified: boolean | null;
+  role?: string | null;
+  is_admin?: boolean | null;
+}
+
+async function countExact(
+  query: PromiseLike<{ count: number | null; error: { message?: string } | null }>
+) {
+  try {
+    const { count, error } = await query;
+    if (error) return 0;
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<Stats>({
@@ -108,6 +114,16 @@ export default function AdminDashboard() {
   const [currencyMap, setCurrencyMap] = useState<Record<string, string>>({});
   const [recentActivities, setRecentActivities] = useState<
     { id: string; description: string; created_at: string }[]
+  >([]);
+  const [profiles, setProfiles] = useState<ProfileSnap[]>([]);
+  const [ops, setOps] = useState({
+    supportOpen: 0,
+    withdrawalsPending: 0,
+    failedNotifs: 0,
+    devices: 0,
+  });
+  const [incidents, setIncidents] = useState<
+    { id: string; label: string; detail: string; at: string }[]
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -153,7 +169,9 @@ export default function AdminDashboard() {
       setError('');
 
       const [usersResult, disputesResult, linksResult, subsUsersResult] = await Promise.all([
-        supabase.from('users').select('id, verified, kyc_status, role, is_admin'),
+        supabase
+          .from('users')
+          .select('id, verified, kyc_status, role, is_admin, created_at, country, plan, plan_expires_at'),
         supabase.from('disputes').select('id', { count: 'exact' }).eq('status', 'open'),
         supabase
           .from('payment_links')
@@ -171,10 +189,10 @@ export default function AdminDashboard() {
           .order('plan_expires_at', { ascending: true }),
       ]);
 
-      const allUsers = (usersResult.data || []).filter(
-        (u: { role?: string | null; is_admin?: boolean | null }) =>
-          !u.is_admin && u.role !== 'admin' && u.role !== 'support' && u.role !== 'moderator'
+      const allUsers = ((usersResult.data || []) as ProfileSnap[]).filter(
+        (u) => !u.is_admin && u.role !== 'admin' && u.role !== 'support' && u.role !== 'moderator'
       );
+      setProfiles(allUsers);
       const allLinks = (linksResult.data || []) as (PaymentLinkRow & { refunded?: boolean | null })[];
       setLinks(allLinks);
 
@@ -290,17 +308,81 @@ export default function AdminDashboard() {
           plan_billing_cycle: u.plan_billing_cycle,
           plan_expires_at: u.plan_expires_at,
           subscription_status: u.subscription_status,
-          amount_usd:
-            amountByUser[u.id] ??
-            (normalizePlanId(u.plan) === 'premium'
-              ? u.plan_billing_cycle === 'yearly'
-                ? 690
-                : 69
-              : u.plan_billing_cycle === 'yearly'
-                ? 290
-                : 29),
+          amount_usd: amountByUser[u.id] ?? null,
         }))
       );
+
+      const supportOpen = await countExact(
+        supabase
+          .from('support_conversations')
+          .select('id', { count: 'exact', head: true })
+          .neq('status', 'closed')
+      );
+      const withdrawalsPending = await countExact(
+        (supabase as unknown as { from: (t: string) => { select: (c: string, o: { count: 'exact'; head: true }) => { eq: (col: string, val: string) => Promise<{ count: number | null; error: { message?: string } | null }> } } })
+          .from('withdrawals')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'pending')
+      );
+      const failedNotifs = await countExact(
+        (supabase as unknown as { from: (t: string) => { select: (c: string, o: { count: 'exact'; head: true }) => { eq: (col: string, val: string) => Promise<{ count: number | null; error: { message?: string } | null }> } } })
+          .from('notification_logs')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'failed')
+      );
+      let devices = 0;
+      try {
+        const deviceRes = await (supabase as unknown as {
+          from: (t: string) => {
+            select: (c: string, o: { count: 'exact'; head: true }) => Promise<{ count: number | null; error: { message?: string } | null }>;
+          };
+        })
+          .from('device_push_tokens')
+          .select('user_id', { count: 'exact', head: true });
+        if (!deviceRes.error) devices = deviceRes.count ?? 0;
+      } catch {
+        devices = 0;
+      }
+
+      setOps({ supportOpen, withdrawalsPending, failedNotifs, devices });
+
+      try {
+        const failedLogs = await (supabase as unknown as {
+          from: (t: string) => {
+            select: (c: string) => {
+              eq: (col: string, val: string) => {
+                order: (col: string, o: { ascending: boolean }) => {
+                  limit: (n: number) => Promise<{
+                    data: { id?: string; event_type?: string; error?: string | null; created_at?: string }[] | null;
+                    error: { message?: string } | null;
+                  }>;
+                };
+              };
+            };
+          };
+        })
+          .from('notification_logs')
+          .select('id, event_type, error, created_at')
+          .eq('status', 'failed')
+          .order('created_at', { ascending: false })
+          .limit(6);
+        if (!failedLogs.error) {
+          setIncidents(
+            (failedLogs.data || [])
+              .filter((row) => row.id)
+              .map((row) => ({
+                id: String(row.id),
+                label: row.event_type || 'Notification',
+                detail: row.error || 'Échec sans détail',
+                at: row.created_at || new Date().toISOString(),
+              }))
+          );
+        } else {
+          setIncidents([]);
+        }
+      } catch {
+        setIncidents([]);
+      }
     } catch (err) {
       console.error('Error loading dashboard:', err);
       setError('Erreur lors du chargement des données.');
@@ -337,17 +419,6 @@ export default function AdminDashboard() {
       revenue: Math.round(revenue * 100) / 100,
     }));
   }, [links, currencyMap]);
-
-  const transactionStatusData = useMemo(() => {
-    const paid = links.filter((l) => l.is_paid).length;
-    const cancelled = links.filter((l) => l.status === 'cancelled').length;
-    const pending = links.length - paid - cancelled;
-    return [
-      { name: 'paid', value: paid, fill: 'var(--color-paid)' },
-      { name: 'pending', value: pending, fill: 'var(--color-pending)' },
-      { name: 'cancelled', value: cancelled, fill: 'var(--color-cancelled)' },
-    ].filter((d) => d.value > 0);
-  }, [links]);
 
   const escrowOverview = useMemo(() => {
     const active = links.filter((l) => isActivelyInEscrow(l));
@@ -394,6 +465,82 @@ export default function AdminDashboard() {
     }));
   }, [links]);
 
+  const growth = useMemo(() => {
+    const now = Date.now();
+    const day = 86400000;
+    const stamp = (iso: string) => new Date(iso).getTime();
+    const signups30 = profiles.filter((u) => stamp(u.created_at) >= now - 30 * day).length;
+    const signupsPrev = profiles.filter((u) => {
+      const t = stamp(u.created_at);
+      return t >= now - 60 * day && t < now - 30 * day;
+    }).length;
+    const delta = signupsPrev === 0 ? null : Math.round(((signups30 - signupsPrev) / signupsPrev) * 100);
+    const activeIds = new Set(
+      links
+        .filter((l) => l.provider_id && stamp(l.created_at) >= now - 30 * day)
+        .map((l) => l.provider_id as string)
+    );
+    const paid = profiles.filter((u) => u.plan && u.plan !== 'basique');
+    const churned = paid.filter((u) => u.plan_expires_at && stamp(u.plan_expires_at) < now).length;
+    const withLink = new Set(links.map((l) => l.provider_id).filter(Boolean)).size;
+    const withPaid = new Set(links.filter((l) => l.is_paid && l.provider_id).map((l) => l.provider_id)).size;
+    const weeks: { label: string; signups: number }[] = [];
+    for (let i = 7; i >= 0; i--) {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      start.setDate(start.getDate() - i * 7);
+      const end = start.getTime() + 7 * day;
+      weeks.push({
+        label: start.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }),
+        signups: profiles.filter((u) => {
+          const t = stamp(u.created_at);
+          return t >= start.getTime() && t < end;
+        }).length,
+      });
+    }
+    const countries = new Map<string, number>();
+    for (const u of profiles) {
+      const name = (u.country || '').trim() || 'Non renseigné';
+      countries.set(name, (countries.get(name) || 0) + 1);
+    }
+    const countryRows = [...countries.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([name, count]) => ({ name, count }));
+    return {
+      signups30,
+      delta,
+      activeProviders: activeIds.size,
+      paying: paid.length - churned,
+      churned,
+      churnRate: paid.length ? Math.round((churned / paid.length) * 100) : 0,
+      funnel: [
+        { label: 'Comptes', value: profiles.length },
+        { label: 'KYC validé', value: profiles.filter((u) => u.kyc_status === 'verified').length },
+        { label: 'Ont créé un lien', value: withLink },
+        { label: 'Ont encaissé', value: withPaid },
+      ],
+      weeks,
+      countryRows,
+      maxCountry: countryRows[0]?.count || 1,
+    };
+  }, [profiles, links]);
+
+  const statusRows = useMemo(() => {
+    const paid = links.filter((l) => l.is_paid && !l.refunded).length;
+    const escrow = links.filter((l) => isActivelyInEscrow(l)).length;
+    const released = links.filter((l) => l.is_paid && l.escrow_released).length;
+    const cancelled = links.filter((l) => l.status === 'cancelled' || l.refunded).length;
+    const unpaid = links.filter((l) => !l.is_paid && l.status !== 'cancelled').length;
+    return [
+      { label: 'Payées', value: paid },
+      { label: 'Encore en escrow', value: escrow },
+      { label: 'Libérées', value: released },
+      { label: 'Annulées ou remboursées', value: cancelled },
+      { label: 'Non payées', value: unpaid },
+    ];
+  }, [links]);
+
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -405,78 +552,56 @@ export default function AdminDashboard() {
     );
   }
 
-  const statCards = [
+  const moneyCards = [
+    { title: 'Volume payé', value: formatUSD(stats.totalIncoming), hint: `${stats.paidTransactions} paiements encaissés` },
+    { title: 'Commissions libérées', value: formatUSD(stats.releasedCommissions), hint: 'Part FidexaPay déjà gagnée' },
+    { title: 'Commissions en escrow', value: formatUSD(stats.escrowCommissions), hint: 'Commandes encore actives' },
+    { title: 'Comptes', value: String(stats.totalUsers), hint: `${stats.kycVerified} KYC validés · ${stats.verifiedUsers} e-mails vérifiés` },
+  ];
+
+  const growthCards = [
     {
-      title: 'Solde FidexaPay',
-      value: formatUSD(stats.fidexaBalance),
-      icon: Wallet,
-      description: 'Commissions libérées (USD)',
-      color: 'text-emerald-600',
-      bg: 'bg-emerald-50',
+      title: 'Inscriptions, 30 jours',
+      value: String(growth.signups30),
+      hint: growth.delta == null ? 'Pas assez d’historique sur 60 jours' : `${growth.delta > 0 ? '+' : ''}${growth.delta} % vs les 30 jours d’avant`,
     },
     {
-      title: 'Revenus totaux',
-      value: formatUSD(stats.totalIncoming),
-      icon: TrendingUp,
-      description: 'Volume payé converti en USD',
-      color: 'text-blue-600',
-      bg: 'bg-blue-50',
+      title: 'Prestataires actifs',
+      value: String(growth.activeProviders),
+      hint: 'Ont créé un lien dans les 30 derniers jours',
     },
     {
-      title: 'Commissions gagnées',
-      value: formatUSD(stats.releasedCommissions),
-      icon: DollarSign,
-      description: 'Fonds libérés',
-      color: 'text-green-600',
-      bg: 'bg-green-50',
+      title: 'Abonnements en cours',
+      value: String(growth.paying),
+      hint: 'Plans payants dont la date n’est pas passée',
     },
     {
-      title: 'Commissions en escrow',
-      value: formatUSD(stats.escrowCommissions),
-      icon: Activity,
-      description: 'Uniquement commandes encore actives',
-      color: 'text-amber-600',
-      bg: 'bg-amber-50',
-    },
-    {
-      title: 'Utilisateurs',
-      value: stats.totalUsers,
-      icon: Users,
-      description: `${stats.verifiedUsers} vérifiés`,
-      color: 'text-indigo-600',
-      bg: 'bg-indigo-50',
-    },
-    {
-      title: 'Transactions',
-      value: stats.totalTransactions,
-      icon: Receipt,
-      description: `${stats.paidTransactions} payées`,
-      color: 'text-purple-600',
-      bg: 'bg-purple-50',
-    },
-    {
-      title: 'KYC en attente',
-      value: stats.kycPending,
-      icon: Shield,
-      description: 'Dossiers à traiter',
-      color: 'text-yellow-600',
-      bg: 'bg-yellow-50',
-    },
-    {
-      title: 'Litiges ouverts',
-      value: stats.pendingDisputes,
-      icon: AlertTriangle,
-      description: 'Nécessitent attention',
-      color: 'text-red-600',
-      bg: 'bg-red-50',
+      title: 'Abonnements expirés',
+      value: String(growth.churned),
+      hint: growth.paying + growth.churned === 0 ? 'Aucun plan payant' : `${growth.churnRate} % des plans payants`,
     },
   ];
+
+  const opsLinks = [
+    { href: '/admin/kyc', label: 'KYC en attente', value: stats.kycPending },
+    { href: '/admin/disputes', label: 'Litiges ouverts', value: stats.pendingDisputes },
+    { href: '/admin/support', label: 'Support ouvert', value: ops.supportOpen },
+    { href: '/admin/withdrawals', label: 'Retraits en attente', value: ops.withdrawalsPending },
+    { href: '/admin/whatsapp', label: 'Envois en échec', value: ops.failedNotifs },
+    { href: '/admin/users', label: 'Appareils avec l’app', value: ops.devices },
+  ];
+
+  const maxStatus = Math.max(...statusRows.map((row) => row.value), 1);
+  const maxFunnel = Math.max(...growth.funnel.map((row) => row.value), 1);
 
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">Administration</p>
-        <h1 className="text-3xl font-bold tracking-tight">Tableau de bord</h1>
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#5c7188]">Administration</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#0b2f63]">Tableau de bord</h1>
+        <p className="mt-2 max-w-2xl text-sm text-[#5c7188]">
+          Argent, usage réel et files à traiter. Les montants viennent des liens payés. L’activité compte les prestataires qui créent un lien.
+        </p>
       </div>
 
       {error && (
@@ -485,33 +610,53 @@ export default function AdminDashboard() {
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statCards.map((stat, index) => {
-          const Icon = stat.icon;
-          return (
-            <motion.div
-              key={stat.title}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
-            >
-              <Card className="transition-shadow hover:shadow-md">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    {stat.title}
-                  </CardTitle>
-                  <div className={`rounded-lg p-2 ${stat.bg}`}>
-                    <Icon className={`h-5 w-5 ${stat.color}`} />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stat.value}</div>
-                  <p className="mt-1 text-xs text-muted-foreground">{stat.description}</p>
-                </CardContent>
-              </Card>
-            </motion.div>
-          );
-        })}
+      {profiles.length >= 1000 && (
+        <p className="text-xs text-[#8a9bb0]">
+          La base renvoie 1 000 comptes au maximum sur cet écran. Au-delà, les totaux sont incomplets.
+        </p>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {moneyCards.map((card, index) => (
+          <motion.div key={card.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04 }}>
+            <Card className="border-[#e4edf6] shadow-none">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium text-[#5c7188]">{card.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-2xl font-semibold tabular-nums text-[#0b2f63]">{card.value}</p>
+                <p className="mt-1 text-xs text-[#8a9bb0]">{card.hint}</p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {growthCards.map((card) => (
+          <Card key={card.title} className="border-[#e4edf6] bg-[#f7fafc] shadow-none">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-[#5c7188]">{card.title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-2xl font-semibold tabular-nums text-[#0b3b78]">{card.value}</p>
+              <p className="mt-1 text-xs text-[#8a9bb0]">{card.hint}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {opsLinks.map((item) => (
+          <Link
+            key={item.href + item.label}
+            to={item.href}
+            className="flex items-center justify-between rounded-xl border border-[#e4edf6] bg-white px-4 py-3 transition hover:border-[#0b3b78]"
+          >
+            <span className="text-sm font-medium text-[#0b2f63]">{item.label}</span>
+            <span className="text-lg font-semibold tabular-nums text-[#0b3b78]">{item.value}</span>
+          </Link>
+        ))}
       </div>
 
       <Card>
@@ -631,33 +776,81 @@ export default function AdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-[#e4edf6] shadow-none">
           <CardHeader>
-            <CardTitle>Statut des transactions</CardTitle>
+            <CardTitle>Inscriptions par semaine</CardTitle>
+            <CardDescription>Nouveaux comptes sur 8 semaines</CardDescription>
           </CardHeader>
           <CardContent>
-            {transactionStatusData.length === 0 ? (
-              <p className="py-12 text-center text-sm text-muted-foreground">Aucune transaction</p>
-            ) : (
-              <ChartContainer config={statusChartConfig} className="mx-auto h-[260px] w-full max-w-sm">
-                <PieChart>
-                  <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-                  <Pie
-                    data={transactionStatusData}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={60}
-                    outerRadius={90}
-                    paddingAngle={4}
-                  >
-                    {transactionStatusData.map((entry) => (
-                      <Cell key={entry.name} fill={entry.fill} />
-                    ))}
-                  </Pie>
-                  <ChartLegend content={<ChartLegendContent nameKey="name" />} />
-                </PieChart>
-              </ChartContainer>
-            )}
+            <ChartContainer config={signupChartConfig} className="h-[260px] w-full">
+              <BarChart data={growth.weeks} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} />
+                <YAxis tickLine={false} axisLine={false} allowDecimals={false} width={32} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Bar dataKey="signups" fill="var(--color-signups)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#e4edf6] shadow-none">
+          <CardHeader>
+            <CardTitle>Où en sont les commandes</CardTitle>
+            <CardDescription>Chaque ligne a son nombre. Une commande peut apparaître dans plusieurs lignes.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {statusRows.map((row) => (
+              <div key={row.label}>
+                <div className="mb-1 flex items-center justify-between text-sm">
+                  <span className="text-[#0b2f63]">{row.label}</span>
+                  <span className="font-semibold tabular-nums text-[#0b3b78]">{row.value}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-[#eef3f9]">
+                  <div
+                    className="h-full rounded-full bg-[#0b3b78]"
+                    style={{ width: `${Math.max(4, Math.round((row.value / maxStatus) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#e4edf6] shadow-none">
+          <CardHeader>
+            <CardTitle>Parcours des prestataires</CardTitle>
+            <CardDescription>Du compte jusqu’au premier encaissement</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {growth.funnel.map((row) => (
+              <div key={row.label}>
+                <div className="mb-1 flex items-center justify-between text-sm">
+                  <span className="text-[#0b2f63]">{row.label}</span>
+                  <span className="font-semibold tabular-nums text-[#0b3b78]">{row.value}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-[#eef3f9]">
+                  <div
+                    className="h-full rounded-full bg-[#2bb673]"
+                    style={{ width: `${Math.max(row.value ? 4 : 0, Math.round((row.value / maxFunnel) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+            <div className="pt-2">
+              <p className="mb-2 text-sm font-semibold text-[#0b2f63]">Pays des comptes</p>
+              <ul className="space-y-2">
+                {growth.countryRows.map((row) => (
+                  <li key={row.name} className="flex items-center justify-between text-sm">
+                    <span className="text-[#0b2f63]">{row.name}</span>
+                    <span className="tabular-nums text-[#5c7188]">
+                      {row.count}
+                      <span className="ml-2 inline-block h-1.5 rounded-full bg-[#0b3b78]" style={{ width: `${Math.max(8, Math.round((row.count / growth.maxCountry) * 72))}px` }} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </CardContent>
         </Card>
 
@@ -704,7 +897,7 @@ export default function AdminDashboard() {
 
             <div>
               <div className="mb-2 flex items-center gap-2">
-                <Globe2 className="h-4 w-4 text-[#0b3b78]" />
+                <Globe className="h-4 w-4 text-[#0b3b78]" />
                 <p className="text-sm font-semibold text-[#0b2f63]">
                   Pays actifs ({COVERAGE_COUNTRIES.length})
                 </p>
@@ -736,6 +929,34 @@ export default function AdminDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-[#e4edf6] shadow-none">
+        <CardHeader>
+          <CardTitle>Incidents d’envoi</CardTitle>
+          <CardDescription>
+            Échecs récents des notifications. Ce n’est pas un outil de crash applicatif : FidexaPay n’enregistre pas encore les erreurs écran des téléphones.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {incidents.length === 0 ? (
+            <p className="text-sm text-[#5c7188]">Aucun échec d’envoi récent.</p>
+          ) : (
+            <ul className="space-y-2">
+              {incidents.map((item) => (
+                <li key={item.id} className="rounded-lg border border-[#e4edf6] px-3 py-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-medium text-[#0b2f63]">{item.label}</p>
+                    <p className="shrink-0 text-[11px] text-[#8a9bb0]">
+                      {new Date(item.at).toLocaleString('fr-FR')}
+                    </p>
+                  </div>
+                  <p className="mt-1 text-xs text-[#5c7188]">{item.detail}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

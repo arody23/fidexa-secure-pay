@@ -40,7 +40,7 @@ export function LandingHeroSection({ user, onOpenMenu }: Props) {
           ) : (
             <>
               <Link
-                to="/auth/signin"
+                to="/auth/signin?ouvrir=1"
                 className="hidden text-sm font-medium text-[#526d87] transition hover:text-[#0b3b78] sm:inline"
               >
                 Connexion
