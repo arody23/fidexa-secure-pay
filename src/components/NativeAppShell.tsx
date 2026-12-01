@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Keyboard, KeyboardResize } from '@capacitor/keyboard';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import AppUpdatePrompt from '@/components/AppUpdatePrompt';
 import { isNativeApp } from '@/lib/native';
 import { startNativePush } from '@/lib/nativePush';
 
@@ -39,5 +40,6 @@ export default function NativeAppShell() {
     };
   }, []);
 
-  return null;
+  if (!isNativeApp()) return null;
+  return <AppUpdatePrompt />;
 }
