@@ -243,6 +243,18 @@ export class OpenWaChannel {
     return `campaign.${mediaType === 'video' ? 'mp4' : 'jpg'}`;
   }
 
+  /**
+   * OpenWA n'a pas de route send-media. Chaque type a sa route,
+   * et l'URL du fichier s'appelle `url`, pas `mediaUrl`.
+   */
+  mediaSendPath(mediaType) {
+    const kind =
+      mediaType === 'video' || mediaType === 'document' || mediaType === 'audio'
+        ? mediaType
+        : 'image';
+    return `/api/sessions/${encodeURIComponent(this.sessionId)}/messages/send-${kind}`;
+  }
+
   async send(to, body, opts = {}) {
     if (!this.enabled) return { ok: true, skipped: true, reason: 'whatsapp_disabled' };
     if (!body || !String(body).trim()) throw new Error('Message WhatsApp vide');
@@ -256,26 +268,23 @@ export class OpenWaChannel {
     if (!candidates.length) throw new Error('Numéro WhatsApp invalide');
 
     const mediaUrl = opts.mediaUrl ? String(opts.mediaUrl).trim() : '';
+    const mediaType = opts.mediaType || 'image';
     let lastError = null;
 
     for (const digits of candidates) {
       const chatId = `${digits}@c.us`;
       try {
         const result = mediaUrl
-          ? await this.request(
-              `/api/sessions/${encodeURIComponent(this.sessionId)}/messages/send-media`,
-              {
-                method: 'POST',
-                body: {
-                  chatId,
-                  mediaUrl,
-                  mediaType: opts.mediaType || 'image',
-                  filename: this.filenameFromUrl(mediaUrl, opts.mediaType || 'image'),
-                  caption: String(body).slice(0, 1024),
-                },
-                timeoutMs: 60000,
-              }
-            )
+          ? await this.request(this.mediaSendPath(mediaType), {
+              method: 'POST',
+              body: {
+                chatId,
+                url: mediaUrl,
+                filename: this.filenameFromUrl(mediaUrl, mediaType),
+                caption: String(body).slice(0, 1024),
+              },
+              timeoutMs: 60000,
+            })
           : await this.request(
               `/api/sessions/${encodeURIComponent(this.sessionId)}/messages/send-text`,
               {
@@ -287,6 +296,27 @@ export class OpenWaChannel {
 
         if (!result?.messageId) {
           throw new Error('OpenWA a accepté une réponse sans messageId');
+        }
+
+        const buttonUrl = opts.buttonUrl ? String(opts.buttonUrl).trim() : '';
+        if (mediaUrl && buttonUrl) {
+          const buttonLabel = opts.buttonLabel ? String(opts.buttonLabel).trim() : '';
+          const lead = buttonLabel ? `${buttonLabel}\n${buttonUrl}` : buttonUrl;
+          try {
+            await this.request(
+              `/api/sessions/${encodeURIComponent(this.sessionId)}/messages/send-text`,
+              {
+                method: 'POST',
+                body: { chatId, text: lead },
+                timeoutMs: 30000,
+              }
+            );
+          } catch (previewErr) {
+            this.pushEvent(
+              'warn',
+              `carte lien non envoyée: ${previewErr instanceof Error ? previewErr.message : previewErr}`
+            );
+          }
         }
 
         this.pushEvent('info', `message accepté → +${digits} id=${result.messageId}`);
@@ -303,7 +333,9 @@ export class OpenWaChannel {
         lastError = err instanceof Error ? err : new Error(String(err));
         const msg = lastError.message || '';
         // Try next Congo/E.164 variant when OpenWA cannot resolve this chatId.
-        if (/could not resolve|not on WhatsApp|404|400/i.test(msg) && candidates.length > 1) {
+        const routeMissing = /Cannot POST|Cannot GET/i.test(msg);
+        const recipientMiss = /could not resolve|not on WhatsApp|chat not found|no LID/i.test(msg);
+        if (!routeMissing && recipientMiss && candidates.length > 1) {
           this.pushEvent('warn', `résolution échouée pour ${chatId}, essai variante…`);
           continue;
         }

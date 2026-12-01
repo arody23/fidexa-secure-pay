@@ -93,8 +93,12 @@ OPENWA_API_KEY=<clé OpenWA>
 OPENWA_SESSION_ID=<id de session OpenWA>
 ```
 
-Le canal OpenWA appelle `POST /api/sessions/{id}/messages/send-text`. Une
-réponse `201` avec `messageId` marque l'acceptation par le gateway ; la
+Le canal OpenWA appelle :
+- texte : `POST /api/sessions/{id}/messages/send-text`
+- image / vidéo / document : `POST /api/sessions/{id}/messages/send-image|send-video|send-document`
+  avec le corps plat `{ chatId, url, caption?, filename? }` (pas `send-media`, pas `mediaUrl`)
+
+Une réponse `201` avec `messageId` marque l'acceptation par le gateway ; la
 livraison réelle doit être suivie par webhook OpenWA (`message.ack` /
 `message.failed`) avant d'en faire une garantie métier.
 
