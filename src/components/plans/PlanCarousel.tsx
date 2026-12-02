@@ -91,17 +91,17 @@ const PLAN_THEME: Record<
   }
 > = {
   basique: {
-    accent: 'text-[#3d7a5a]',
-    badge: 'bg-[#eef6f1] text-[#3d7a5a]',
-    card: 'border-[#d8e5de] bg-gradient-to-b from-[#f7faf8] to-white',
-    check: 'bg-[#5a9a78]',
-    price: 'text-slate-900',
-    muted: 'text-slate-500',
-    title: 'text-slate-900',
-    feature: 'text-slate-600',
-    savings: 'bg-[#eef6f1] text-[#3d7a5a]',
-    iconWrap: 'bg-[#e8f6ee] text-[#178c52]',
-    darkOnCard: false,
+    accent: 'text-[#6ce0a0]',
+    badge: 'bg-[#0a3d32] text-[#6ce0a0]',
+    card: 'border-[#0b3b78]/35 bg-gradient-to-br from-[#0b2f63] via-[#0b3b78] to-[#071a35] text-white shadow-[0_24px_60px_-28px_rgba(11,47,99,.55)]',
+    check: 'bg-[#2bb673]',
+    price: 'text-white',
+    muted: 'text-white/65',
+    title: 'text-white',
+    feature: 'text-white/85',
+    savings: 'bg-[#2bb673]/20 text-[#9de8c0]',
+    iconWrap: 'bg-white/10 text-[#6ce0a0]',
+    darkOnCard: true,
   },
   essentiel: {
     accent: 'text-[#8eb6e8]',
@@ -368,7 +368,7 @@ export function PlanCarousel({
             </div>
             {isCurrent ? (
               <span className={cn('shrink-0 rounded-full px-3 py-1 text-xs font-semibold', theme.badge)}>
-                Actuel
+                Actif
               </span>
             ) : plan.id === 'essentiel' ? (
               <span className={cn('shrink-0 rounded-full px-3 py-1 text-xs font-semibold', theme.badge)}>
@@ -422,7 +422,7 @@ export function PlanCarousel({
                 variant === 'dark' && !onDark ? 'text-white/65' : theme.muted
               )}
             >
-              Commission {plan.commission}&nbsp;% sur chaque transaction validée.
+              Puis {plan.commission}&nbsp;% de commission sur chaque transaction validée.
             </p>
           )}
 

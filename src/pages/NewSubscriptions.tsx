@@ -7,7 +7,6 @@ import { useToast } from '@/hooks/use-toast';
 import {
   DEFAULT_PLAN_ID,
   getCommissionRate,
-  getPlan,
   normalizePlanId,
   planPriceUsd,
   yearlySavingsUsd,
@@ -19,7 +18,7 @@ import { PlanCarousel } from '@/components/plans/PlanCarousel';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/config';
 import { getKPayCountry } from '@/lib/kpayProviders';
 import { composeE164, countryFlagEmoji, toNationalPhoneDigits } from '@/lib/worldDialCodes';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 interface UserPlanRow {
   plan: string | null;
@@ -264,88 +263,55 @@ export default function NewSubscriptions() {
     );
   }
 
-  const currentPlan = getPlan(currentPlanId);
-  const expiresLabel = current?.plan_expires_at
-    ? new Date(current.plan_expires_at).toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      })
-    : null;
-  const savingsHint = yearlySavingsUsd(
-    currentPlanId === 'basique' ? 'essentiel' : currentPlanId
-  );
-
   return (
-    <div className="mx-auto max-w-lg space-y-5 pb-4 sm:space-y-6 sm:pb-10">
-      <section className="rounded-2xl border border-slate-200/80 bg-white px-5 py-5 sm:px-6 sm:py-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-          Abonnement
-        </p>
-        <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
-          Votre plan FidexaPay
-      </h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-500">
-          Actuel : <span className="font-medium text-slate-800">{currentPlan.name}</span>
-          {' · '}
-          {current?.commission_rate ?? currentPlan.commission}&nbsp;% de commission
-          {expiresLabel ? ` · jusqu’au ${expiresLabel}` : ''}
-        </p>
-        {savingsHint ? (
-          <p className="mt-3 text-xs text-slate-500">
-            Passez en annuel : 2 mois offerts (−${savingsHint.savedUsd}).
-          </p>
-        ) : null}
-      </section>
+    <div className="mx-auto max-w-lg space-y-4 pb-4 sm:space-y-5 sm:pb-10">
+      <div className="flex items-end justify-between gap-3 px-0.5">
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Abonnement</h1>
+        <Link
+          to="/dashboard"
+          className="pb-1 text-sm font-medium text-[#0b3b78] hover:underline"
+        >
+          Retour
+        </Link>
+      </div>
 
       <PlanCarousel
-        variant="light"
+        variant="dark"
         compact
         currentPlanId={currentPlanId}
         billingCycle={billingCycle}
         onBillingCycleChange={setBillingCycle}
-        initialPlanId={(currentPlanId === 'basique' ? 'essentiel' : currentPlanId) as PlanId}
+        initialPlanId={currentPlanId as PlanId}
         renderAction={(plan, cycle) => {
           const isCurrent = plan.id === currentPlanId;
           const amount = planPriceUsd(plan.id, cycle);
-          if (isCurrent && plan.id === 'basique') {
-            return (
-              <div className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 text-center text-sm font-medium leading-[3rem] text-slate-500">
-                Plan actuel
-              </div>
-            );
-          }
           if (isCurrent) {
             return (
               <div className="space-y-2">
-                <div
-                  className={`h-12 w-full rounded-xl text-center text-sm font-medium leading-[3rem] ${
-                    plan.id === 'basique'
-                      ? 'border border-slate-200 bg-slate-50 text-slate-500'
-                      : 'border border-white/15 bg-white/10 text-white/85'
-                  }`}
-                >
-                  Plan actuel · ${amount}
-                  {cycle === 'yearly' ? '/an' : '/mois'}
+                <div className="h-12 w-full rounded-xl border border-white/20 bg-[#0a3266]/80 text-center text-sm font-medium leading-[3rem] text-white">
+                  Plan actuel
+                  {plan.id !== 'basique' ? ` · $${amount}${cycle === 'yearly' ? '/an' : '/mois'}` : ''}
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    variant="outline"
-                    className="h-11 border-white/25 bg-transparent text-white hover:bg-white/10"
-                    disabled={canceling}
-                    onClick={cancelSubscription}
-                  >
-                    {canceling ? '…' : 'Annuler'}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="h-11 border-white/25 bg-transparent text-white hover:bg-white/10"
-                    disabled={refunding}
-                    onClick={requestRefund}
-                  >
-                    {refunding ? '…' : 'Remboursement'}
-                  </Button>
-                </div>
+                {plan.id !== 'basique' ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      className="h-11 border-white/25 bg-transparent text-white hover:bg-white/10"
+                      disabled={canceling}
+                      onClick={cancelSubscription}
+                    >
+                      {canceling ? '…' : 'Annuler'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-11 border-white/25 bg-transparent text-white hover:bg-white/10"
+                      disabled={refunding}
+                      onClick={requestRefund}
+                    >
+                      {refunding ? '…' : 'Remboursement'}
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             );
           }
@@ -356,7 +322,7 @@ export default function NewSubscriptions() {
                   ? 'bg-white text-[#145c3a] hover:bg-white/90'
                   : plan.id === 'essentiel'
                     ? 'bg-white text-[#0b2f63] hover:bg-white/90'
-                    : 'bg-slate-900 text-white hover:bg-slate-800'
+                    : 'border border-white/25 bg-[#0a3266] text-white hover:bg-[#082848]'
               }`}
               size="lg"
               onClick={() => setShowPaySheet(plan)}

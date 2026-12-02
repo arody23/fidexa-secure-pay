@@ -72,7 +72,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   basique: {
     id: 'basique',
     name: 'Basique',
-    description: 'Gratuit pour démarrer',
+    description: 'Pour prestataires',
     priceMonthlyUsd: 0,
     priceYearlyUsd: null,
     commission: 9,
