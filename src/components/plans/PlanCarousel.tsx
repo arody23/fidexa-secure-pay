@@ -179,6 +179,9 @@ export function PlanCarousel({
   const savings = yearlySavingsUsd(plan.id);
   const onDark = theme.darkOnCard;
   const darkShell = variant === 'dark';
+  // Hors carte (toggle mensuel/annuel) : sur fond clair du dashboard,
+  // ne pas utiliser le style blanc translucide (illisible + zone morte au clic).
+  const lightChrome = compact || variant === 'light';
 
   const go = (dir: -1 | 1) => {
     setIndex((i) => (i + dir + plans.length) % plans.length);
@@ -256,25 +259,25 @@ export function PlanCarousel({
   return (
     <div className={cn('w-full', className)}>
       {(plan.priceMonthlyUsd > 0 || compact) && (
-        <div className={cn('flex justify-center', compact ? 'mb-3' : 'mb-5')}>
+        <div className={cn('relative z-20 flex justify-center', compact ? 'mb-3' : 'mb-5')}>
           <div
             className={cn(
               'inline-flex rounded-full p-1 text-xs font-semibold',
-              darkShell ? 'bg-white/10' : 'bg-slate-200/70'
+              lightChrome ? 'bg-slate-200/80' : 'bg-white/10'
             )}
           >
             <button
               type="button"
               onClick={() => setCycle('monthly')}
               className={cn(
-                'rounded-full px-4 py-2 transition',
+                'relative z-20 rounded-full px-4 py-2 transition',
                 cycle === 'monthly'
-                  ? darkShell
-                    ? 'bg-[#2bb673] text-white'
-                    : 'bg-slate-900 text-white'
-                  : darkShell
-                    ? 'text-white/65'
-                    : 'text-slate-500'
+                  ? lightChrome
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-[#2bb673] text-white'
+                  : lightChrome
+                    ? 'text-slate-600'
+                    : 'text-white/65'
               )}
             >
               Mensuel
@@ -283,14 +286,14 @@ export function PlanCarousel({
               type="button"
               onClick={() => setCycle('yearly')}
               className={cn(
-                'rounded-full px-4 py-2 transition',
+                'relative z-20 rounded-full px-4 py-2 transition',
                 cycle === 'yearly'
-                  ? darkShell
-                    ? 'bg-[#2bb673] text-white'
-                    : 'bg-slate-900 text-white'
-                  : darkShell
-                    ? 'text-white/65'
-                    : 'text-slate-500'
+                  ? lightChrome
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-[#2bb673] text-white'
+                  : lightChrome
+                    ? 'text-slate-600'
+                    : 'text-white/65'
               )}
             >
               Annuel
@@ -299,9 +302,9 @@ export function PlanCarousel({
                   'ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold',
                   cycle === 'yearly'
                     ? 'bg-white/20 text-white'
-                    : darkShell
-                      ? 'bg-[#2bb673]/25 text-[#6ce0a0]'
-                      : 'bg-emerald-50 text-emerald-700'
+                    : lightChrome
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-[#2bb673]/25 text-[#6ce0a0]'
                 )}
               >
                 −2 mois offerts
@@ -482,7 +485,7 @@ export function PlanCarousel({
                         ? 'bg-[#0b3b78]'
                         : 'bg-[#5a9a78]'
                   )
-                : cn('w-2', darkShell ? 'bg-white/30' : 'bg-slate-300')
+                : cn('w-2', lightChrome ? 'bg-slate-300' : 'bg-white/30')
             )}
           />
         ))}
@@ -490,7 +493,7 @@ export function PlanCarousel({
       <p
         className={cn(
           'mt-3 text-center text-xs',
-          darkShell ? 'text-white/45' : 'text-slate-400'
+          lightChrome ? 'text-slate-400' : 'text-white/45'
         )}
       >
         Balayez pour comparer les plans
