@@ -40,6 +40,18 @@ function ProviderGate() {
     return <Navigate to="/auth/signin" replace />;
   }
 
+  // Compte e-mail/mot de passe : bloquer tant que l’adresse n’est pas confirmée.
+  // Google est déjà confirmé côté fournisseur.
+  const identities = (user as { identities?: { provider?: string }[] }).identities || [];
+  const isEmailOnly =
+    identities.length === 0 || identities.every((i) => i.provider === 'email');
+  const emailConfirmed = Boolean(
+    (user as { email_confirmed_at?: string | null }).email_confirmed_at
+  );
+  if (isEmailOnly && !emailConfirmed) {
+    return <Navigate to="/auth/signin" replace />;
+  }
+
   if (!verified) {
     if (loading) return <DashboardSkeleton />;
     return <Navigate to="/auth/signin" replace />;

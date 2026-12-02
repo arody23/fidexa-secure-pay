@@ -89,6 +89,8 @@ export default function SignUp() {
   const [dialQuery, setDialQuery] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  /** Compte créé mais e-mail pas encore confirmé (OTP / lien Supabase). */
+  const [awaitingEmail, setAwaitingEmail] = useState(false);
 
   const dial = useMemo(() => getWorldDial(dialCountry), [dialCountry]);
   const strength = useMemo(() => getPasswordStrength(password), [password]);
@@ -150,10 +152,13 @@ export default function SignUp() {
         return;
       }
 
+      const emailNormalized = email.trim().toLowerCase();
+      const { getOAuthRedirectTo } = await import('@/lib/native');
       const { data, error: signUpError } = await supabase.auth.signUp({
-        email: email.trim().toLowerCase(),
+        email: emailNormalized,
         password,
         options: {
+          emailRedirectTo: getOAuthRedirectTo('/dashboard'),
           data: {
             full_name: fullName.trim(),
             country: businessCountry,
@@ -175,7 +180,7 @@ export default function SignUp() {
       const { error: profileError } = await supabase.from('users').insert([
         {
           id: data.user.id,
-          email: email.trim().toLowerCase(),
+          email: emailNormalized,
           full_name: fullName.trim(),
           role: 'provider',
           is_admin: false,
@@ -195,7 +200,17 @@ export default function SignUp() {
       }
 
       const session = data.session || (await supabase.auth.getSession()).data.session;
-      if (session?.access_token) {
+      const emailConfirmed = Boolean(
+        data.user.email_confirmed_at || (data.user as { confirmed_at?: string }).confirmed_at
+      );
+
+      // Confirmations e-mail actives : pas de session → rester ici jusqu’au lien / OTP.
+      if (!session || !emailConfirmed) {
+        setAwaitingEmail(true);
+        return;
+      }
+
+      if (session.access_token) {
         await fetch(`${SUPABASE_URL}/functions/v1/signup-welcome`, {
           method: 'POST',
           headers: {
@@ -212,7 +227,7 @@ export default function SignUp() {
         }).catch(() => null);
       }
 
-      navigate('/dashboard/profile');
+      navigate('/dashboard', { replace: true });
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : "Une erreur est survenue lors de l'inscription";
@@ -220,6 +235,35 @@ export default function SignUp() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (awaitingEmail) {
+    return (
+      <AuthLayout>
+        <Card className="border-border/50 bg-card/95 shadow-2xl backdrop-blur">
+          <CardHeader className="space-y-1 text-center">
+            <CardTitle className="text-2xl">Vérifiez votre e-mail</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Un code ou un lien de confirmation a été envoyé à{' '}
+              <span className="font-medium text-foreground">{email.trim().toLowerCase()}</span>.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Ouvrez le message FidexaPay, validez votre adresse, puis reconnectez-vous. Le compte
+              n’est accessible qu’après cette confirmation.
+            </p>
+            <Button
+              type="button"
+              className="h-12 w-full"
+              onClick={() => navigate('/auth/signin', { replace: true })}
+            >
+              Aller à la connexion
+            </Button>
+          </CardContent>
+        </Card>
+      </AuthLayout>
+    );
   }
 
   return (

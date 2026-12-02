@@ -10,8 +10,8 @@ type GoogleOAuthTarget = 'signin' | 'signup';
  * Web: unchanged redirect flow.
  */
 export async function signInWithGoogle(target: GoogleOAuthTarget = 'signin'): Promise<void> {
-  const redirectTo =
-    target === 'signup' ? getOAuthRedirectTo('/dashboard/profile') : getOAuthRedirectTo('/dashboard');
+  // Après Google (inscription ou connexion), ouvrir le dashboard — pas le profil.
+  const redirectTo = getOAuthRedirectTo('/dashboard');
 
   if (!isNativeApp()) {
     const { error } = await supabase.auth.signInWithOAuth({

@@ -6,7 +6,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import {
   DEFAULT_PLAN_ID,
-  getAllPlans,
   getCommissionRate,
   getPlan,
   normalizePlanId,
@@ -14,7 +13,9 @@ import {
   yearlySavingsUsd,
   type BillingCycle,
   type PlanDefinition,
+  type PlanId,
 } from '@/lib/plans';
+import { PlanCarousel } from '@/components/plans/PlanCarousel';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/config';
 import { getKPayCountry } from '@/lib/kpayProviders';
 import { composeE164, countryFlagEmoji, toNationalPhoneDigits } from '@/lib/worldDialCodes';
@@ -297,32 +298,14 @@ export default function NewSubscriptions() {
         ) : null}
       </section>
 
-      <div className="flex justify-center">
-        <div className="inline-flex rounded-full bg-slate-200/70 p-1 text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setBillingCycle('monthly')}
-            className={`rounded-full px-4 py-2 ${billingCycle === 'monthly' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}
-          >
-            Mensuel
-          </button>
-          <button
-            type="button"
-            onClick={() => setBillingCycle('yearly')}
-            className={`rounded-full px-4 py-2 ${billingCycle === 'yearly' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}
-          >
-            Annuel
-            <span className="ml-1.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
-              −2 mois
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        {getAllPlans().map((plan) => {
-          const cycle = billingCycle;
-          const action = (() => {
+      <PlanCarousel
+        variant="light"
+        compact
+        currentPlanId={currentPlanId}
+        billingCycle={billingCycle}
+        onBillingCycleChange={setBillingCycle}
+        initialPlanId={(currentPlanId === 'basique' ? 'essentiel' : currentPlanId) as PlanId}
+        renderAction={(plan, cycle) => {
           const isCurrent = plan.id === currentPlanId;
           const amount = planPriceUsd(plan.id, cycle);
           if (isCurrent && plan.id === 'basique') {
@@ -335,14 +318,20 @@ export default function NewSubscriptions() {
           if (isCurrent) {
             return (
               <div className="space-y-2">
-                <div className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 text-center text-sm font-medium leading-[2.75rem] text-slate-500">
+                <div
+                  className={`h-12 w-full rounded-xl text-center text-sm font-medium leading-[3rem] ${
+                    plan.id === 'basique'
+                      ? 'border border-slate-200 bg-slate-50 text-slate-500'
+                      : 'border border-white/15 bg-white/10 text-white/85'
+                  }`}
+                >
                   Plan actuel · ${amount}
                   {cycle === 'yearly' ? '/an' : '/mois'}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant="outline"
-                    className="h-11"
+                    className="h-11 border-white/25 bg-transparent text-white hover:bg-white/10"
                     disabled={canceling}
                     onClick={cancelSubscription}
                   >
@@ -350,7 +339,7 @@ export default function NewSubscriptions() {
                   </Button>
                   <Button
                     variant="outline"
-                    className="h-11"
+                    className="h-11 border-white/25 bg-transparent text-white hover:bg-white/10"
                     disabled={refunding}
                     onClick={requestRefund}
                   >
@@ -362,36 +351,23 @@ export default function NewSubscriptions() {
           }
           return (
             <Button
-              className="h-11 w-full rounded-xl bg-[#0b3b78] text-sm font-semibold text-white hover:bg-[#0a3266]"
+              className={`h-12 w-full rounded-xl text-base font-semibold ${
+                plan.id === 'premium'
+                  ? 'bg-white text-[#145c3a] hover:bg-white/90'
+                  : plan.id === 'essentiel'
+                    ? 'bg-white text-[#0b2f63] hover:bg-white/90'
+                    : 'bg-slate-900 text-white hover:bg-slate-800'
+              }`}
+              size="lg"
               onClick={() => setShowPaySheet(plan)}
             >
-              {plan.id === 'basique' ? 'Revenir à Basique' : `Passer à ${plan.name} · $${amount}`}
+              {plan.id === 'basique'
+                ? 'Revenir à Basique'
+                : `Passer à ${plan.name} · $${amount}`}
             </Button>
           );
-        })();
-          return (
-            <article key={plan.id} className="rounded-2xl border border-[#e2eaf3] bg-white p-4 shadow-[0_1px_2px_rgba(11,59,120,0.04)]">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b78]">{plan.name}</p>
-                  <p className="mt-1 text-sm text-slate-600">{plan.description}</p>
-                </div>
-                {plan.id === currentPlanId ? (
-                  <span className="rounded-full bg-[#eef4ff] px-2.5 py-1 text-xs font-semibold text-[#0b3b78]">Actuel</span>
-                ) : null}
-              </div>
-              <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
-                ${planPriceUsd(plan.id, cycle)}
-                <span className="ml-1 text-sm font-medium text-slate-500">
-                  {cycle === 'yearly' ? 'USD / an' : 'USD / mois'}
-                </span>
-              </p>
-              <p className="mt-1 text-sm text-slate-500">Commission {plan.commission} % sur chaque transaction validée.</p>
-              <div className="mt-4">{action}</div>
-            </article>
-          );
-        })}
-      </div>
+        }}
+      />
 
       {showPaySheet && (
         <div
