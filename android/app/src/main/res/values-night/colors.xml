@@ -3,6 +3,8 @@
     <color name="colorPrimary">#0B3B78</color>
     <color name="colorPrimaryDark">#071A33</color>
     <color name="colorAccent">#22C776</color>
-    <color name="splash_background">#071A33</color>
+    <!-- Splash stays white even in dark mode (launch screen only). -->
+    <color name="splash_background">#FFFFFF</color>
+    <color name="system_bar">#0B3B78</color>
     <color name="navigation_bar">#071A33</color>
 </resources>

@@ -10,10 +10,11 @@ const ease = [0.32, 0.72, 0, 1] as const;
 type Props = {
   user: boolean;
   onOpenMenu: () => void;
+  onOpenLogin: () => void;
 };
 
 /** Ref: landing-01-hero.png */
-export function LandingHeroSection({ user, onOpenMenu }: Props) {
+export function LandingHeroSection({ user, onOpenMenu, onOpenLogin }: Props) {
   return (
     <section className="relative isolate overflow-hidden bg-[#071a35] text-white">
       <img
@@ -39,12 +40,13 @@ export function LandingHeroSection({ user, onOpenMenu }: Props) {
             </Button>
           ) : (
             <>
-              <Link
-                to="/auth/signin?ouvrir=1"
+              <button
+                type="button"
+                onClick={onOpenLogin}
                 className="hidden text-sm font-medium text-[#526d87] transition hover:text-[#0b3b78] sm:inline"
               >
                 Connexion
-              </Link>
+              </button>
               <Button size="sm" className="hidden bg-[#0b3b78] text-white hover:bg-[#082e60] sm:inline-flex" asChild>
                 <Link to="/auth/signup">Compte prestataire</Link>
               </Button>

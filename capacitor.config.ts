@@ -19,7 +19,7 @@ const config: CapacitorConfig = {
       launchShowDuration: 1200,
       backgroundColor: '#FFFFFF',
       androidSplashResourceName: 'splash',
-      androidScaleType: 'CENTER',
+      androidScaleType: 'CENTER_INSIDE',
       showSpinner: false,
       splashFullScreen: false,
       splashImmersive: false,

@@ -18,6 +18,7 @@ import { LandingUseCasesSection } from '@/components/landing/sections/LandingUse
 import { LandingWhySection } from '@/components/landing/sections/LandingWhySection';
 import { Reveal } from '@/components/landing/Reveal';
 import Seo from '@/components/Seo';
+import { SignInSheet } from '@/components/auth/SignInSheet';
 import { SITE } from '@/config/site';
 import { PLANS } from '@/lib/plans';
 import { useAuth } from '@/contexts/AuthContext';
@@ -93,7 +94,7 @@ const FAQ = [
   },
   {
     q: 'Où est conservé l’argent en séquestre ?',
-    a: 'Les fonds sont détenus par PawaPay, notre agrégateur de paiement agréé. FidexaPay ne conserve aucune somme : la plateforme orchestre uniquement le flux escrow, la validation et la libération vers le prestataire.',
+    a: 'Les fonds sont détenus par un partenaire de paiement agréé. FidexaPay ne conserve aucune somme : la plateforme orchestre uniquement le flux escrow, la validation et la libération vers le prestataire.',
   },
   {
     q: 'Que se passe-t-il en cas de litige ?',
@@ -153,6 +154,7 @@ const Landing = () => {
   const [activeCountry, setActiveCountry] = useState(0);
   const [testimonialPage, setTestimonialPage] = useState(0);
   const [mobileNav, setMobileNav] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -194,7 +196,13 @@ const Landing = () => {
         description={SITE.description}
         path="/"
       />
-      <LandingHeroSection user={!!user} onOpenMenu={() => setMobileNav(true)} />
+      <LandingHeroSection
+        user={!!user}
+        onOpenMenu={() => setMobileNav(true)}
+        onOpenLogin={() => setLoginOpen(true)}
+      />
+
+      <SignInSheet open={loginOpen} onClose={() => setLoginOpen(false)} />
 
       {mobileNav && (
         <div className="fixed inset-0 z-50 sm:hidden">
@@ -238,13 +246,16 @@ const Landing = () => {
             </nav>
             {!user && (
               <div className="space-y-2 border-t border-white/10 p-4">
-                <Link
-                  to="/auth/signin?ouvrir=1"
-                  className="flex h-10 items-center justify-center rounded-full border border-white/30 text-sm font-semibold text-white"
-                  onClick={() => setMobileNav(false)}
+                <button
+                  type="button"
+                  className="flex h-10 w-full items-center justify-center rounded-full border border-white/30 text-sm font-semibold text-white"
+                  onClick={() => {
+                    setMobileNav(false);
+                    setLoginOpen(true);
+                  }}
                 >
                   Connexion
-                </Link>
+                </button>
                 <Link
                   to="/auth/signup"
                   className="flex h-10 items-center justify-center rounded-full bg-[#2bb673] text-sm font-semibold text-white"
